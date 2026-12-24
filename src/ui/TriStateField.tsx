@@ -13,10 +13,28 @@ const OPTIONS: ReadonlyArray<{ value: TriState; label: string; mark: string }> =
 ];
 
 export function TriStateField({ label, value, onChange }: TriStateFieldProps) {
+  const activeIndex = Math.max(
+    0,
+    OPTIONS.findIndex((o) => o.value === value),
+  );
+
   return (
-    <fieldset className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)]/60 p-3">
+    <fieldset className="space-y-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-base)]/70 p-3">
       <legend className="text-sm font-medium text-[var(--text-primary)]">{label}</legend>
-      <div role="radiogroup" aria-label={label} className="grid grid-cols-3 gap-2">
+      <div
+        role="radiogroup"
+        aria-label={label}
+        className="relative grid grid-cols-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1"
+      >
+        {/* Indicateur glissant GPU-composite interruptible (Emil Kowalski) */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-lg bg-[var(--accent)] shadow-[0_4px_14px_-4px_rgba(167,155,255,0.6)]"
+          style={{
+            transform: `translate3d(${activeIndex * 100}%, 0, 0)`,
+            transition: 'transform 180ms var(--ease-in-out)',
+          }}
+        />
         {OPTIONS.map((option) => {
           const selected = value === option.value;
           return (
@@ -26,10 +44,10 @@ export function TriStateField({ label, value, onChange }: TriStateFieldProps) {
               role="radio"
               aria-checked={selected}
               onClick={() => onChange(option.value)}
-              className={`inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold sm:text-sm ${
+              className={`relative z-10 inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold sm:text-sm ${
                 selected
-                  ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  ? 'text-[var(--accent-ink)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               <span aria-hidden="true">{option.mark}</span>

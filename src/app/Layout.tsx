@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { settingsRepo } from '../data/repositories';
 import {
   AlertIcon,
@@ -22,7 +22,6 @@ const navItemBase =
   'flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 text-[11px] font-medium lg:flex-row lg:justify-start lg:gap-3 lg:px-3.5 lg:text-sm';
 
 export function Layout({ children }: LayoutProps) {
-  const location = useLocation();
   const [reducedVisuals, setReducedVisuals] = useState<boolean>(false);
 
   useEffect(() => {
@@ -222,8 +221,7 @@ export function Layout({ children }: LayoutProps) {
 
       <main
         id="contenu-principal"
-        key={location.pathname}
-        className="motion-enter mx-auto w-full max-w-3xl flex-1 px-4 pt-5 pb-32 lg:pb-12"
+        className="mx-auto w-full max-w-3xl flex-1 px-4 pt-5 pb-32 lg:pb-12"
       >
         {children}
       </main>

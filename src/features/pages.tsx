@@ -136,10 +136,10 @@ export function HomePage() {
               type="button"
               aria-pressed={breathingActive}
               onClick={() => setBreathingActive((prev) => !prev)}
-              className={`min-h-14 rounded-2xl border px-4 text-xs font-semibold backdrop-blur-sm ${
+              className={`min-h-14 rounded-2xl border px-4 text-xs font-semibold backdrop-blur-md ${
                 breathingActive
-                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-base)]/70 text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                  ? 'border-[var(--accent)] bg-[var(--bg-base)]/90 text-[var(--accent)] shadow-[0_0_20px_-6px_rgba(167,155,255,0.65)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-base)]/85 text-[var(--text-primary)] hover:border-[var(--border-strong)]'
               }`}
             >
               {breathingActive

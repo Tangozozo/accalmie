@@ -38,7 +38,7 @@ export function IntensityPicker({ value, onChange, idPrefix = 'intensite' }: Int
           className="h-full origin-left rounded-full bg-gradient-to-r from-[#6f66c8] via-[#a79bff] to-[#d0c9ff]"
           style={{
             transform: `scaleX(${ratio})`,
-            transition: 'transform 180ms var(--ease-out-expo)',
+            transition: 'transform 180ms var(--ease-in-out)',
           }}
         />
       </div>

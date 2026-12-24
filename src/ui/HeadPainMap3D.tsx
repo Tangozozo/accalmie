@@ -569,17 +569,22 @@ export function HeadPainMap3D({
 
       const elapsed = (performance.now() - startTime) / 1000;
 
-      // Inertie douce après relâchement du glisser
-      if (!dragging && !prefersReduced) {
-        targetRotRef.current.yaw += velocityRef.current.yaw;
-        velocityRef.current.yaw *= 0.9;
-        velocityRef.current.pitch *= 0.88;
+      // Split strict Track (1:1 doigt/souris sans latence) vs Release (inertie douce amortie)
+      if (dragging) {
+        currentRotRef.current.yaw = targetRotRef.current.yaw;
+        currentRotRef.current.pitch = targetRotRef.current.pitch;
+      } else {
+        if (!prefersReduced) {
+          targetRotRef.current.yaw += velocityRef.current.yaw;
+          velocityRef.current.yaw *= 0.91;
+          velocityRef.current.pitch *= 0.88;
+        }
+        const lerpFactor = prefersReduced ? 1 : 0.14;
+        currentRotRef.current.yaw +=
+          (targetRotRef.current.yaw - currentRotRef.current.yaw) * lerpFactor;
+        currentRotRef.current.pitch +=
+          (targetRotRef.current.pitch - currentRotRef.current.pitch) * lerpFactor;
       }
-
-      const lerpFactor = prefersReduced ? 1 : 0.13;
-      currentRotRef.current.yaw += (targetRotRef.current.yaw - currentRotRef.current.yaw) * lerpFactor;
-      currentRotRef.current.pitch +=
-        (targetRotRef.current.pitch - currentRotRef.current.pitch) * lerpFactor;
 
       headGroup.rotation.y = currentRotRef.current.yaw;
       headGroup.rotation.x = currentRotRef.current.pitch;
