@@ -46,7 +46,7 @@ export function IntensityPicker({ value, onChange, idPrefix = 'intensite' }: Int
       <div
         role="radiogroup"
         aria-label="Intensité de la douleur de 0 à 10"
-        className="grid grid-cols-6 gap-2 sm:grid-cols-11"
+        className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-11"
       >
         {LEVELS.map((level) => {
           const selected = value === level;

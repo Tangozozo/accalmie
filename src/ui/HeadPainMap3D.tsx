@@ -643,15 +643,32 @@ export function HeadPainMap3D({
     );
   }
 
+  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    const step = 0.28;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      targetRotRef.current.yaw -= step;
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      targetRotRef.current.yaw += step;
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      targetRotRef.current.pitch = Math.max(-0.55, targetRotRef.current.pitch - 0.18);
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      targetRotRef.current.pitch = Math.min(0.6, targetRotRef.current.pitch + 0.18);
+    }
+  }
+
   return (
     <div className="space-y-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-base)]/85 p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-sm font-semibold text-[var(--text-primary)]">
-            Sculpture 3D interactive de la douleur
+            Où avez-vous mal ? (3D)
           </p>
           <p className="text-xs text-[var(--text-secondary)]">
-            Touchez une zone directement sur le buste ou faites glisser pour tourner à 360°.
+            Touchez une zone ou faites glisser pour tourner (flèches au clavier).
           </p>
         </div>
         {hoveredLabel && (
@@ -663,11 +680,13 @@ export function HeadPainMap3D({
 
       <div
         ref={containerRef}
-        aria-label="Modèle 3D interactif de la tête pour sélectionner les zones de douleur"
+        tabIndex={0}
+        onKeyDown={handleKeyDown}
+        aria-label="Modèle 3D interactif de la tête pour sélectionner les zones de douleur. Utilisez les flèches pour tourner."
         className="relative h-72 w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[radial-gradient(circle_at_50%_42%,rgba(167,155,255,0.16),rgba(18,19,24,0.98)_72%)] sm:h-80"
       />
 
-      <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Angles de vue 3D">
+      <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5" role="group" aria-label="Angles de vue 3D">
         {VIEW_PRESETS.map((preset) => (
           <button
             key={preset.label}
@@ -676,7 +695,7 @@ export function HeadPainMap3D({
               velocityRef.current = { yaw: 0, pitch: 0 };
               targetRotRef.current = { yaw: preset.yaw, pitch: preset.pitch };
             }}
-            className="min-h-12 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+            className="min-h-12 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)]"
           >
             {preset.label}
           </button>

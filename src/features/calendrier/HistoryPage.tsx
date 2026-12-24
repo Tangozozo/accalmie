@@ -123,7 +123,7 @@ export function HistoryPage() {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -222,7 +222,7 @@ export function HistoryPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold text-[var(--text-primary)]">

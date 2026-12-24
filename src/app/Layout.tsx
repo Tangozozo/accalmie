@@ -54,7 +54,7 @@ export function Layout({ children }: LayoutProps) {
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
           <Link
             to="/"
-            className="inline-flex items-center gap-2.5 text-lg font-semibold tracking-tight text-[var(--text-primary)]"
+            className="inline-flex min-h-12 items-center gap-2.5 rounded-xl px-1 text-lg font-semibold tracking-tight text-[var(--text-primary)]"
           >
             <span
               aria-hidden="true"
@@ -67,7 +67,7 @@ export function Layout({ children }: LayoutProps) {
               type="button"
               aria-pressed={reducedVisuals}
               onClick={handleQuickToggle3D}
-              className={`inline-flex min-h-12 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold ${
+              className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold ${
                 reducedVisuals
                   ? 'border-[var(--border-strong)] bg-[var(--accent-soft)] text-[var(--accent)]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'

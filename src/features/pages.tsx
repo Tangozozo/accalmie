@@ -108,6 +108,12 @@ export function HomePage() {
           />
         </Suspense>
 
+        {/* Voile de contraste WCAG AA sur mobile/desktop sans masquer le halo 3D */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-[inherit] bg-gradient-to-b from-[#121318]/84 via-[#121318]/72 to-[#121318]/90 sm:bg-gradient-to-r sm:from-[#121318]/92 sm:via-[#121318]/65 sm:to-transparent"
+        />
+
         <div className="relative z-10 max-w-md space-y-4">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-base)]/70 px-3 py-1 text-xs font-medium text-[var(--accent)] backdrop-blur-sm">
             <CubeIcon width={14} height={14} />

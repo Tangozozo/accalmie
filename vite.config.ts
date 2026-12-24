@@ -7,6 +7,16 @@ const basePath = process.env.VITE_BASE_PATH ?? '/';
 
 export default defineConfig({
   base: basePath,
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          'vendor-data': ['dexie', 'zod'],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),
