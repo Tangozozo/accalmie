@@ -136,6 +136,7 @@ export const SettingsSchema = z.object({
   id: z.literal('default'),
   schemaVersion: z.number().int().min(1),
   theme: z.enum(['dark', 'dim']).default('dark'),
+  reducedVisuals: z.boolean().default(false),
   enabledModules: z
     .object({
       menstrualCycle: z.boolean().default(false),

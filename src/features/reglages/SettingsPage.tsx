@@ -82,6 +82,14 @@ export function SettingsPage() {
     setSettings(updated);
   }
 
+  async function handleToggleReducedVisuals() {
+    if (!settings) return;
+    const updated = await settingsRepo.save({
+      reducedVisuals: !settings.reducedVisuals,
+    });
+    setSettings(updated);
+  }
+
   async function handleExportJson() {
     setExporting(true);
     setExportMessage('');
@@ -342,6 +350,30 @@ export function SettingsPage() {
               {importError}
             </p>
           )}
+        </div>
+
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] p-4 flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              Mode repos visuel (sans 3D)
+            </p>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Met en pause l’orbe et la tête 3D pour un affichage encore plus sobre en pleine crise.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={Boolean(settings?.reducedVisuals)}
+            onClick={handleToggleReducedVisuals}
+            className={`min-h-12 min-w-24 rounded-xl border px-3 text-xs font-bold ${
+              settings?.reducedVisuals
+                ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+            }`}
+          >
+            {settings?.reducedVisuals ? 'Activé' : 'Désactivé'}
+          </button>
         </div>
 
         <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] p-4 flex items-center justify-between gap-4">

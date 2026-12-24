@@ -49,7 +49,7 @@ describe('Phase 4 — Rapport médecin et réglages (import / sauvegarde chiffr�
     );
 
     expect(await screen.findByRole('heading', { name: /Réglages & données/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Rapport médecin/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Rapport médecin \(PDF\)/i })).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Exporter une sauvegarde chiffrée/i }),
     ).toBeDisabled();

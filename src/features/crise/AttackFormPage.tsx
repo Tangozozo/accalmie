@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   attackDraftKey,
@@ -36,6 +36,10 @@ import {
 } from '../../domain/types';
 import { IntensityPicker } from '../../ui/IntensityPicker';
 import { TriStateField } from '../../ui/TriStateField';
+
+const HeadPainMap3D = lazy(() =>
+  import('../../ui/HeadPainMap3D').then((m) => ({ default: m.HeadPainMap3D })),
+);
 
 function toggleInList<T extends string>(list: readonly T[], value: T): T[] {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
@@ -89,6 +93,7 @@ export function AttackFormPage() {
   const [medNames, setMedNames] = useState<Record<string, string>>({});
   const [showDetails, setShowDetails] = useState<boolean>(isEditing);
   const [menstrualEnabled, setMenstrualEnabled] = useState<boolean>(false);
+  const [reducedVisuals, setReducedVisuals] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [notFound, setNotFound] = useState<boolean>(false);
   const [draftRestored, setDraftRestored] = useState<boolean>(false);
@@ -119,6 +124,7 @@ export function AttackFormPage() {
       if (cancelled) return;
 
       setMenstrualEnabled(settings.enabledModules.menstrualCycle);
+      setReducedVisuals(settings.reducedVisuals);
       setLinkedIntakes(attackIntakes);
       setMedNames(Object.fromEntries(allMeds.map((m: Medication) => [m.id, m.name])));
 
@@ -181,6 +187,31 @@ export function AttackFormPage() {
         [key]: value,
       },
     }));
+  }
+
+  function handleSelect3DZone(location: string, sideHint?: 'left' | 'right') {
+    updatePayload((prev) => {
+      const nextLocations = toggleInList(prev.locations, location);
+      let nextPainSide = prev.painSide;
+      if (sideHint && nextLocations.includes(location)) {
+        if (sideHint === 'left') {
+          nextPainSide =
+            prev.painSide === 'unilateral_right' || prev.painSide === 'bilateral'
+              ? 'bilateral'
+              : 'unilateral_left';
+        } else {
+          nextPainSide =
+            prev.painSide === 'unilateral_left' || prev.painSide === 'bilateral'
+              ? 'bilateral'
+              : 'unilateral_right';
+        }
+      }
+      return {
+        ...prev,
+        locations: nextLocations,
+        painSide: nextPainSide,
+      };
+    });
   }
 
   async function handleClearDraft() {
@@ -283,6 +314,28 @@ export function AttackFormPage() {
             value={payload.intensity}
             onChange={(intensity) => updatePayload((prev) => ({ ...prev, intensity }))}
           />
+
+          <Suspense
+            fallback={
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-base)]/80 p-4 text-xs text-[var(--text-secondary)]">
+                Chargement de la carte 3D…
+              </div>
+            }
+          >
+            <HeadPainMap3D
+              locations={payload.locations}
+              painSide={payload.painSide}
+              intensity={payload.intensity}
+              disabled={reducedVisuals}
+              onSelectZone={handleSelect3DZone}
+            />
+          </Suspense>
+
+          {payload.locations.length > 0 && (
+            <p className="text-xs text-[var(--accent)]">
+              Zones pointées : {payload.locations.join(', ')}
+            </p>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block space-y-1.5">
