@@ -1,21 +1,25 @@
+import { useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { requestPersistentStorage } from '../data/db';
+import { HistoryPage } from '../features/calendrier/HistoryPage';
+import { AttackFormPage } from '../features/crise/AttackFormPage';
+import { AnalyticsPage, HomePage } from '../features/pages';
+import { SettingsPage } from '../features/reglages/SettingsPage';
+import { EmergencyPage } from '../features/urgence/EmergencyPage';
 import { Layout } from './Layout';
-import {
-  AnalyticsPage,
-  CalendarPage,
-  EmergencyPage,
-  HomePage,
-  NewAttackPage,
-  SettingsPage,
-} from '../features/pages';
 
 export function App() {
+  useEffect(() => {
+    void requestPersistentStorage();
+  }, []);
+
   return (
     <Layout>
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route path="/calendrier" element={<CalendarPage />} />
-        <Route path="/crise/nouvelle" element={<NewAttackPage />} />
+        <Route path="/calendrier" element={<HistoryPage />} />
+        <Route path="/crise/nouvelle" element={<AttackFormPage />} />
+        <Route path="/crise/:id" element={<AttackFormPage />} />
         <Route path="/analyses" element={<AnalyticsPage />} />
         <Route path="/reglages" element={<SettingsPage />} />
         <Route path="/urgence" element={<EmergencyPage />} />

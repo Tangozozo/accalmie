@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export const CURRENT_SCHEMA_VERSION = 2;
+
 export const TriStateSchema = z.enum(['present', 'absent', 'unassessed']);
 export type TriState = z.infer<typeof TriStateSchema>;
 
@@ -39,6 +41,15 @@ export type IntensitySample = z.infer<typeof IntensitySampleSchema>;
 export const PainTypeSchema = z.enum(['pulsating', 'pressure', 'stabbing']);
 export type PainType = z.infer<typeof PainTypeSchema>;
 
+export const PainSideSchema = z.enum([
+  'unilateral_left',
+  'unilateral_right',
+  'bilateral',
+  'alternating',
+  'unassessed',
+]);
+export type PainSide = z.infer<typeof PainSideSchema>;
+
 export const MedicationCategorySchema = z.enum([
   'triptan',
   'ergot',
@@ -72,10 +83,13 @@ export const AttackSchema = BaseRecordSchema.extend({
   timezone: z.string().min(1),
   intensitySamples: z.array(IntensitySampleSchema).min(1),
   locations: z.array(z.string()).default([]),
+  painSide: PainSideSchema.default('unassessed'),
   painTypes: z.array(PainTypeSchema).default([]),
   aggravatedByActivity: TriStateSchema.default('unassessed'),
   symptoms: SymptomsSchema.default(createDefaultSymptoms),
+  prodrome: z.array(z.string()).default([]),
   aura: z.array(z.string()).default([]),
+  postdrome: z.array(z.string()).default([]),
   triggers: z.array(z.string()).default([]),
   impact: z
     .object({
@@ -131,3 +145,55 @@ export const SettingsSchema = z.object({
   updatedAt: z.string().datetime(),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
+
+export const AttackDraftPayloadSchema = z.object({
+  intensity: z.number().int().min(0).max(10),
+  startAt: z.string().datetime(),
+  endAt: z.string().datetime().nullable().default(null),
+  timezone: z.string().min(1),
+  locations: z.array(z.string()).default([]),
+  painSide: PainSideSchema.default('unassessed'),
+  painTypes: z.array(PainTypeSchema).default([]),
+  aggravatedByActivity: TriStateSchema.default('unassessed'),
+  symptoms: SymptomsSchema.default(createDefaultSymptoms),
+  prodrome: z.array(z.string()).default([]),
+  aura: z.array(z.string()).default([]),
+  postdrome: z.array(z.string()).default([]),
+  triggers: z.array(z.string()).default([]),
+  impact: z
+    .object({
+      missedWorkOrStudy: TriStateSchema.default('unassessed'),
+      reducedActivity: TriStateSchema.default('unassessed'),
+    })
+    .default({}),
+  notes: z.string().default(''),
+});
+export type AttackDraftPayload = z.infer<typeof AttackDraftPayloadSchema>;
+
+export const DraftSchema = z.object({
+  id: z.string().min(1),
+  kind: z.literal('attack'),
+  payload: AttackDraftPayloadSchema,
+  updatedAt: z.string().datetime(),
+});
+export type Draft = z.infer<typeof DraftSchema>;
+
+export const ExportBundleSchema = z.object({
+  app: z.literal('accalmie'),
+  schemaVersion: z.number().int().min(1),
+  exportedAt: z.string().datetime(),
+  counts: z.object({
+    attacks: z.number().int().min(0),
+    intakes: z.number().int().min(0),
+    medications: z.number().int().min(0),
+    dailyLogs: z.number().int().min(0),
+  }),
+  data: z.object({
+    attacks: z.array(AttackSchema),
+    intakes: z.array(IntakeSchema),
+    medications: z.array(MedicationSchema),
+    dailyLogs: z.array(DailyLogSchema),
+    settings: SettingsSchema.nullable(),
+  }),
+});
+export type ExportBundle = z.infer<typeof ExportBundleSchema>;

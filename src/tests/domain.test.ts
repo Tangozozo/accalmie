@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildAttackFromDraft,
+  createEmptyDraftPayload,
+  createExpressAttack,
+  formatDurationFr,
+  getAttackDurationMinutes,
+  getAvailableTriggers,
+  getPeakIntensity,
+} from '../domain/attack';
+import { buildExportBundle, buildExportFilename } from '../domain/export';
+import {
   AttackSchema,
+  CURRENT_SCHEMA_VERSION,
   DailyLogSchema,
   SettingsSchema,
   SYMPTOM_KEYS,
@@ -26,6 +37,9 @@ describe('domain/types', () => {
     });
 
     expect(parsed.endAt).toBeNull();
+    expect(parsed.painSide).toBe('unassessed');
+    expect(parsed.prodrome).toEqual([]);
+    expect(parsed.postdrome).toEqual([]);
     expect(parsed.symptoms.photophobia).toBe('unassessed');
     expect(parsed.aggravatedByActivity).toBe('unassessed');
     expect(parsed.impact.missedWorkOrStudy).toBe('unassessed');
@@ -62,5 +76,65 @@ describe('domain/types', () => {
     });
     expect(settings.enabledModules.menstrualCycle).toBe(false);
     expect(settings.theme).toBe('dark');
+  });
+});
+
+describe('domain/attack & export', () => {
+  it('crée une crise express avec fuseau IANA et tri-état unassessed', () => {
+    const attack = createExpressAttack({
+      intensity: 8,
+      startAt: '2026-12-24T08:00:00.000Z',
+      timezone: 'Europe/Paris',
+      now: '2026-12-24T08:00:00.000Z',
+      id: '33333333-3333-4333-8333-333333333333',
+    });
+
+    expect(getPeakIntensity(attack)).toBe(8);
+    expect(attack.timezone).toBe('Europe/Paris');
+    expect(attack.symptoms.nausea).toBe('unassessed');
+  });
+
+  it('rejette une heure de fin antérieure à l’heure de début', () => {
+    const draft = createEmptyDraftPayload('2026-12-24T10:00:00.000Z', 'Europe/Paris');
+    draft.endAt = '2026-12-24T09:00:00.000Z';
+
+    expect(() => buildAttackFromDraft(draft)).toThrow(/postérieure ou égale/i);
+  });
+
+  it('calcule la durée et le format FR correctement', () => {
+    const draft = createEmptyDraftPayload('2026-12-24T08:00:00.000Z', 'Europe/Paris');
+    draft.endAt = '2026-12-24T10:35:00.000Z';
+    const attack = buildAttackFromDraft(draft);
+
+    expect(getAttackDurationMinutes(attack)).toBe(155);
+    expect(formatDurationFr(155)).toBe('2 h 35');
+    expect(formatDurationFr(45)).toBe('45 min');
+  });
+
+  it('masque les déclencheurs menstruels quand le module est désactivé', () => {
+    expect(getAvailableTriggers(false)).not.toContain('Règles');
+    expect(getAvailableTriggers(true)).toContain('Règles');
+  });
+
+  it('construit un bundle JSON versionné complet', () => {
+    const attack = createExpressAttack({
+      intensity: 6,
+      now: '2026-12-24T09:00:00.000Z',
+    });
+    const bundle = buildExportBundle(
+      {
+        attacks: [attack],
+        intakes: [],
+        medications: [],
+        dailyLogs: [],
+        settings: null,
+      },
+      '2026-12-24T09:30:00.000Z',
+    );
+
+    expect(bundle.app).toBe('accalmie');
+    expect(bundle.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(bundle.counts.attacks).toBe(1);
+    expect(buildExportFilename(bundle.exportedAt)).toBe('accalmie-export-2026-12-24.json');
   });
 });
