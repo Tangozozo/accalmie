@@ -52,6 +52,21 @@ export function HomePage() {
         >
           {hasDraft ? 'Reprendre le brouillon de crise' : 'J’ai mal — noter en 15 secondes'}
         </Link>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <Link
+            to="/journal"
+            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]/60"
+          >
+            Journal du jour
+          </Link>
+          <Link
+            to="/medicaments"
+            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]/60"
+          >
+            Médicaments & prises
+          </Link>
+        </div>
       </section>
 
       {recentAttacks.length > 0 && (

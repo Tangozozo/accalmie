@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { attackDraftKey, attackRepo, draftRepo, settingsRepo } from '../../data/repositories';
+import {
+  attackDraftKey,
+  attackRepo,
+  draftRepo,
+  intakeRepo,
+  medicationRepo,
+  settingsRepo,
+} from '../../data/repositories';
 import {
   AURA_OPTIONS,
   LOCATION_OPTIONS,
@@ -20,6 +27,8 @@ import {
   SYMPTOM_KEYS,
   type Attack,
   type AttackDraftPayload,
+  type Intake,
+  type Medication,
   type PainSide,
   type PainType,
   type SymptomKey,
@@ -76,6 +85,8 @@ export function AttackFormPage() {
 
   const [payload, setPayload] = useState<AttackDraftPayload>(() => createEmptyDraftPayload());
   const [existingAttack, setExistingAttack] = useState<Attack | undefined>(undefined);
+  const [linkedIntakes, setLinkedIntakes] = useState<Intake[]>([]);
+  const [medNames, setMedNames] = useState<Record<string, string>>({});
   const [showDetails, setShowDetails] = useState<boolean>(isEditing);
   const [menstrualEnabled, setMenstrualEnabled] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
@@ -97,15 +108,19 @@ export function AttackFormPage() {
       setDraftRestored(false);
       setErrorMessage('');
 
-      const [settings, savedDraft, savedAttack] = await Promise.all([
+      const [settings, savedDraft, savedAttack, attackIntakes, allMeds] = await Promise.all([
         settingsRepo.get(),
         draftRepo.get(draftKey),
         id ? attackRepo.getById(id) : Promise.resolve(undefined),
+        id ? intakeRepo.listByAttack(id) : Promise.resolve([]),
+        id ? medicationRepo.list(true) : Promise.resolve([]),
       ]);
 
       if (cancelled) return;
 
       setMenstrualEnabled(settings.enabledModules.menstrualCycle);
+      setLinkedIntakes(attackIntakes);
+      setMedNames(Object.fromEntries(allMeds.map((m: Medication) => [m.id, m.name])));
 
       if (id && !savedAttack) {
         setNotFound(true);
@@ -562,6 +577,32 @@ export function AttackFormPage() {
           </section>
         )}
       </form>
+
+      {isEditing && id && (
+        <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
+              Prises liées à cette crise ({linkedIntakes.length})
+            </h2>
+            <Link
+              to={`/medicaments?attackId=${id}`}
+              className="inline-flex min-h-12 items-center rounded-xl border border-[var(--accent)]/60 bg-[var(--bg-elevated)] px-3.5 text-xs font-semibold text-[var(--accent)]"
+            >
+              Ajouter une prise
+            </Link>
+          </div>
+          {linkedIntakes.length > 0 && (
+            <ul className="space-y-1.5 text-xs text-[var(--text-secondary)]">
+              {linkedIntakes.map((intake) => (
+                <li key={intake.id}>
+                  {medNames[intake.medicationId] ?? 'Médicament'}
+                  {intake.dose ? ` — ${intake.dose}` : ''}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <Link
         to="/urgence"

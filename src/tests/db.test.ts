@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AccalmieDB, requestPersistentStorage } from '../data/db';
 import { NEW_ATTACK_DRAFT_ID, createRepositories } from '../data/repositories';
 import { createEmptyDraftPayload, createExpressAttack } from '../domain/attack';
+import { mergeDailyLog } from '../domain/dailyLog';
+import { createIntake, createMedication } from '../domain/medication';
 import { CURRENT_SCHEMA_VERSION } from '../domain/types';
 
 const openedDbs: Dexie[] = [];
@@ -156,6 +158,36 @@ describe('data/db & repositories', () => {
     expect(bundle.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
     expect(bundle.counts.attacks).toBe(1);
     expect(bundle.data.settings?.lastBackupAt).toBe('2026-12-24T08:30:00.000Z');
+  });
+
+  it('persiste médicaments, prises (avec undo) et journal quotidien dans Dexie et l’export JSON', async () => {
+    const testDb = new AccalmieDB(uniqueDbName('accalmie-phase2'));
+    openedDbs.push(testDb);
+    const repos = createRepositories(testDb);
+
+    const med = createMedication({ name: 'Sumatriptan', category: 'triptan' });
+    await repos.medicationRepo.save(med);
+    expect((await repos.medicationRepo.list()).length).toBe(1);
+
+    const intake = createIntake({ medicationId: med.id, dose: '1 comprimé' });
+    await repos.intakeRepo.save(intake);
+    const removed = await repos.intakeRepo.remove(intake.id);
+    expect((await repos.intakeRepo.list()).length).toBe(0);
+    if (removed) {
+      await repos.intakeRepo.restore(removed);
+    }
+    expect((await repos.intakeRepo.list()).length).toBe(1);
+
+    const log = mergeDailyLog(undefined, '2026-12-24', { sleepHours: 8, skippedMeal: 'absent' });
+    await repos.dailyLogRepo.save(log);
+    const fetchedLog = await repos.dailyLogRepo.getByDate('2026-12-24');
+    expect(fetchedLog?.sleepHours).toBe(8);
+    expect(fetchedLog?.stress).toBeNull();
+
+    const bundle = await repos.exportAllData('2026-12-24T12:00:00.000Z');
+    expect(bundle.counts.medications).toBe(1);
+    expect(bundle.counts.intakes).toBe(1);
+    expect(bundle.counts.dailyLogs).toBe(1);
   });
 
   it('gère navigator.storage.persist() de manière résiliente', async () => {

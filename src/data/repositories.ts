@@ -3,12 +3,18 @@ import {
   AttackDraftPayloadSchema,
   AttackSchema,
   CURRENT_SCHEMA_VERSION,
+  DailyLogSchema,
   DraftSchema,
+  IntakeSchema,
+  MedicationSchema,
   SettingsSchema,
   type Attack,
   type AttackDraftPayload,
+  type DailyLog,
   type Draft,
   type ExportBundle,
+  type Intake,
+  type Medication,
   type Settings,
 } from '../domain/types';
 import { db, type AccalmieDB } from './db';
@@ -60,6 +66,82 @@ export function createRepositories(database: AccalmieDB = db) {
       const validated = AttackSchema.parse(attack);
       await database.attacks.put(validated);
       return validated;
+    },
+  };
+
+  const medicationRepo = {
+    async list(includeArchived = false): Promise<Medication[]> {
+      const all = await database.medications.orderBy('name').toArray();
+      return includeArchived ? all : all.filter((m) => !m.archived);
+    },
+
+    async save(medication: Medication): Promise<Medication> {
+      const validated = MedicationSchema.parse(medication);
+      await database.medications.put(validated);
+      return validated;
+    },
+
+    async toggleArchive(id: string, now = new Date().toISOString()): Promise<Medication | undefined> {
+      const existing = await database.medications.get(id);
+      if (!existing) return undefined;
+      const updated = MedicationSchema.parse({
+        ...existing,
+        archived: !existing.archived,
+        updatedAt: now,
+      });
+      await database.medications.put(updated);
+      return updated;
+    },
+  };
+
+  const intakeRepo = {
+    async list(): Promise<Intake[]> {
+      return database.intakes.orderBy('takenAt').reverse().toArray();
+    },
+
+    async listByAttack(attackId: string): Promise<Intake[]> {
+      const rows = await database.intakes.where('attackId').equals(attackId).toArray();
+      return rows.sort((a, b) => b.takenAt.localeCompare(a.takenAt));
+    },
+
+    async save(intake: Intake): Promise<Intake> {
+      const validated = IntakeSchema.parse(intake);
+      await database.intakes.put(validated);
+      return validated;
+    },
+
+    async remove(id: string): Promise<Intake | undefined> {
+      const existing = await database.intakes.get(id);
+      if (existing) {
+        await database.intakes.delete(id);
+      }
+      return existing;
+    },
+
+    async restore(intake: Intake): Promise<Intake> {
+      const validated = IntakeSchema.parse(intake);
+      await database.intakes.put(validated);
+      return validated;
+    },
+  };
+
+  const dailyLogRepo = {
+    async list(): Promise<DailyLog[]> {
+      return database.dailyLogs.orderBy('date').reverse().toArray();
+    },
+
+    async getByDate(date: string): Promise<DailyLog | undefined> {
+      return database.dailyLogs.where('date').equals(date).first();
+    },
+
+    async save(log: DailyLog): Promise<DailyLog> {
+      const validated = DailyLogSchema.parse(log);
+      await database.dailyLogs.put(validated);
+      return validated;
+    },
+
+    async remove(id: string): Promise<void> {
+      await database.dailyLogs.delete(id);
     },
   };
 
@@ -116,9 +198,9 @@ export function createRepositories(database: AccalmieDB = db) {
   async function exportAllData(now = new Date().toISOString()): Promise<ExportBundle> {
     const [attacks, intakes, medications, dailyLogs, settings] = await Promise.all([
       database.attacks.orderBy('startAt').reverse().toArray(),
-      database.intakes.toArray(),
-      database.medications.toArray(),
-      database.dailyLogs.toArray(),
+      database.intakes.orderBy('takenAt').reverse().toArray(),
+      database.medications.orderBy('name').toArray(),
+      database.dailyLogs.orderBy('date').reverse().toArray(),
       settingsRepo.get(),
     ]);
 
@@ -138,6 +220,9 @@ export function createRepositories(database: AccalmieDB = db) {
 
   return {
     attackRepo,
+    medicationRepo,
+    intakeRepo,
+    dailyLogRepo,
     draftRepo,
     settingsRepo,
     exportAllData,
@@ -147,6 +232,9 @@ export function createRepositories(database: AccalmieDB = db) {
 const defaultRepos = createRepositories(db);
 
 export const attackRepo = defaultRepos.attackRepo;
+export const medicationRepo = defaultRepos.medicationRepo;
+export const intakeRepo = defaultRepos.intakeRepo;
+export const dailyLogRepo = defaultRepos.dailyLogRepo;
 export const draftRepo = defaultRepos.draftRepo;
 export const settingsRepo = defaultRepos.settingsRepo;
 export const exportAllData = defaultRepos.exportAllData;
