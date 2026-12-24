@@ -286,6 +286,8 @@ export function HeadPainMap3D({
     let lastX = 0;
     let lastY = 0;
 
+    const occluders: THREE.Object3D[] = [cranium, jaw, neck];
+
     function pickZone(clientX: number, clientY: number): PainZoneDef | null {
       const rect = renderer.domElement.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return null;
@@ -293,7 +295,7 @@ export function HeadPainMap3D({
       pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointerNdc, camera);
       const hits = raycaster.intersectObjects(
-        zoneMeshes.map((z) => z.core),
+        [...zoneMeshes.map((z) => z.core), ...occluders],
         false,
       );
       const first = hits[0];
