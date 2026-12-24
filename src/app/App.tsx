@@ -5,8 +5,9 @@ import { HistoryPage } from '../features/calendrier/HistoryPage';
 import { AttackFormPage } from '../features/crise/AttackFormPage';
 import { DailyLogPage } from '../features/journal/DailyLogPage';
 import { MedicationsPage } from '../features/medicaments/MedicationsPage';
-import { AnalyticsPage, HomePage } from '../features/pages';
+import { HomePage } from '../features/pages';
 import { SettingsPage } from '../features/reglages/SettingsPage';
+import { AnalyticsPage } from '../features/stats/AnalyticsPage';
 import { EmergencyPage } from '../features/urgence/EmergencyPage';
 import { Layout } from './Layout';
 

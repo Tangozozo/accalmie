@@ -109,14 +109,3 @@ export function HomePage() {
     </div>
   );
 }
-
-export function AnalyticsPage() {
-  return (
-    <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-      <h1 className="text-xl font-semibold text-[var(--text-primary)]">Analyses</h1>
-      <p className="mt-3 text-sm text-[var(--text-secondary)]">
-        Les statistiques, graphiques et repères ICHD-3 seront ajoutés en Phase 3.
-      </p>
-    </section>
-  );
-}
