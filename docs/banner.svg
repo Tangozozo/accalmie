@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Accalmie — Suivi de migraines local-first, hors ligne et 3D">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#121318" />
+      <stop offset="55%" stop-color="#171925" />
+      <stop offset="100%" stop-color="#121318" />
+    </linearGradient>
+    <radialGradient id="halo" cx="78%" cy="48%" r="42%">
+      <stop offset="0%" stop-color="#A79BFF" stop-opacity="0.34" />
+      <stop offset="55%" stop-color="#6F66C8" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#121318" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="wave" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#A79BFF" stop-opacity="0.05" />
+      <stop offset="50%" stop-color="#A79BFF" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#BDB3FF" stop-opacity="0.15" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="320" rx="24" fill="url(#bg)" />
+  <rect width="1200" height="320" rx="24" fill="url(#halo)" />
+  <rect x="1" y="1" width="1198" height="318" rx="23" fill="none" stroke="#A79BFF" stroke-opacity="0.2" stroke-width="2" />
+
+  <!-- Orbe & anneaux à droite -->
+  <g transform="translate(935, 160)">
+    <circle r="106" fill="none" stroke="#A79BFF" stroke-opacity="0.16" stroke-width="1.5" />
+    <ellipse rx="134" ry="44" transform="rotate(-18)" fill="none" stroke="#A79BFF" stroke-opacity="0.28" stroke-width="1.5" />
+    <ellipse rx="134" ry="44" transform="rotate(22)" fill="none" stroke="#BDB3FF" stroke-opacity="0.18" stroke-width="1.2" />
+    <circle r="68" fill="#1A1D2C" stroke="#A79BFF" stroke-opacity="0.65" stroke-width="2" />
+    <path d="M -38 14 C -20 -18, 20 -18, 38 14" fill="none" stroke="#A79BFF" stroke-width="4" stroke-linecap="round" />
+    <circle cx="0" cy="-14" r="6" fill="#A79BFF" />
+  </g>
+
+  <!-- Onde apaisante -->
+  <path d="M 72 246 Q 280 218, 490 246 T 910 240" fill="none" stroke="url(#wave)" stroke-width="2.5" />
+
+  <!-- Badge -->
+  <g transform="translate(72, 64)">
+    <rect width="234" height="30" rx="15" fill="#A79BFF" fill-opacity="0.14" stroke="#A79BFF" stroke-opacity="0.35" />
+    <circle cx="18" cy="15" r="4.5" fill="#A79BFF" />
+    <text x="32" y="20" fill="#BDB3FF" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13" font-weight="600">
+      100 % Local-First · Hors Ligne
+    </text>
+  </g>
+
+  <!-- Titre & Sous-titre -->
+  <text x="72" y="152" fill="#EEF0F6" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="56" font-weight="700" letter-spacing="-1">
+    Accalmie
+  </text>
+  <text x="72" y="194" fill="#9AA2B6" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="20" font-weight="400">
+    Suivi de migraines pensé pour les moments de crise : rapide, apaisant et privé.
+  </text>
+
+  <!-- Chips technos -->
+  <g transform="translate(72, 266)" fill="#9AA2B6" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13" font-weight="500">
+    <text x="0" y="0">Saisie &lt; 15 s</text>
+    <text x="104" y="0">·</text>
+    <text x="122" y="0">Sculpture 3D GLSL</text>
+    <text x="256" y="0">·</text>
+    <text x="274" y="0">IndexedDB &amp; AES-GCM-256</text>
+    <text x="454" y="0">·</text>
+    <text x="472" y="0">Rapport PDF</text>
+    <text x="568" y="0">·</text>
+    <text x="586" y="0">WCAG 2.2 AA</text>
+  </g>
+</svg>

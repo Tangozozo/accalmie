@@ -1,0 +1,21 @@
+name: Proposer une amélioration
+description: Suggérer une évolution respectant les invariants local-first d'Accalmie
+title: "[Idée] : "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Besoin utilisateur
+      description: Quel problème cette amélioration résout-elle (en particulier en pleine crise ou en consultation) ?
+    validations:
+      required: true
+  - type: checkboxes
+    id: invariants
+    attributes:
+      label: Respect des invariants
+      options:
+        - label: Fonctionne 100 % hors ligne sans envoyer de données de santé
+          required: true
+        - label: Ne pose aucun diagnostic médical et ne recommande aucune dose
+          required: true
