@@ -34,7 +34,7 @@ jobs:
         run: npm run verify
 
   e2e:
-    name: E2E & WCAG 2.2 AA (Chromium)
+    name: E2E, Visual & WCAG 2.2 AA (3 engines)
     runs-on: ubuntu-latest
     needs: verify
     steps:
@@ -50,8 +50,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
+      - name: Install Playwright browsers (Chromium, Firefox, WebKit)
+        run: npx playwright install --with-deps chromium firefox webkit
 
       - name: Build production bundle
         run: npm run build

@@ -1,20 +1,30 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { requestPersistentStorage } from '../data/db';
-import { HistoryPage } from '../features/calendrier/HistoryPage';
-import { AttackFormPage } from '../features/crise/AttackFormPage';
-import { DailyLogPage } from '../features/journal/DailyLogPage';
-import { MedicationsPage } from '../features/medicaments/MedicationsPage';
 import { HomePage } from '../features/pages';
-import { SettingsPage } from '../features/reglages/SettingsPage';
 import { EmergencyPage } from '../features/urgence/EmergencyPage';
 import { Layout } from './Layout';
 
+const HistoryPage = lazy(() =>
+  import('../features/calendrier/HistoryPage').then((m) => ({ default: m.HistoryPage })),
+);
+const AttackFormPage = lazy(() =>
+  import('../features/crise/AttackFormPage').then((m) => ({ default: m.AttackFormPage })),
+);
+const DailyLogPage = lazy(() =>
+  import('../features/journal/DailyLogPage').then((m) => ({ default: m.DailyLogPage })),
+);
+const MedicationsPage = lazy(() =>
+  import('../features/medicaments/MedicationsPage').then((m) => ({ default: m.MedicationsPage })),
+);
 const AnalyticsPage = lazy(() =>
   import('../features/stats/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })),
 );
 const ReportPage = lazy(() =>
   import('../features/rapport/ReportPage').then((m) => ({ default: m.ReportPage })),
+);
+const SettingsPage = lazy(() =>
+  import('../features/reglages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
 
 function RouteFallback() {

@@ -1,5 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
-import * as THREE from 'three';
+import {
+  ACESFilmicToneMapping,
+  AmbientLight,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  DirectionalLight,
+  Group,
+  LatheGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
+  PerspectiveCamera,
+  Points,
+  Raycaster,
+  Scene,
+  ShaderMaterial,
+  SphereGeometry,
+  TorusGeometry,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+  type Material,
+  type Object3D,
+} from 'three';
 import type { PainSide } from '../domain/types';
 
 export interface HeadPainMap3DProps {
@@ -105,55 +129,43 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/**
- * Sculptage procédural d'une tête anatomique harmonieuse (crâne, arcades, orbites, nez, mâchoire).
- */
-function buildSculptedHeadGeometry(): THREE.BufferGeometry {
-  const geo = new THREE.SphereGeometry(1, 72, 56);
+function buildSculptedHeadGeometry(): BufferGeometry {
+  const geo = new SphereGeometry(1, 72, 56);
   const pos = geo.attributes.position;
   if (!pos) return geo;
 
   for (let i = 0; i < pos.count; i += 1) {
     let x = pos.getX(i);
-    let y = pos.getY(i);
+    const y = pos.getY(i) * 1.1;
     let z = pos.getZ(i);
 
-    // Proportions crâniennes générales
     x *= 0.84;
-    y *= 1.1;
     z *= 0.96;
 
-    // Affinement progressif des joues vers le menton (y < 0.05)
     const lowerFace = smoothstep(0.08, -0.92, y);
     x *= 1 - lowerFace * 0.34;
     if (z > 0) {
       z += lowerFace * 0.14 * (1 - Math.abs(x) * 0.8);
     } else {
-      // Base occipitale légèrement rentrée vers la nuque
       z *= 1 - lowerFace * 0.36;
     }
 
-    // Dôme frontal légèrement avancé
     const forehead = Math.exp(-((y - 0.44) ** 2 / 0.16 + x ** 2 / 0.36)) * smoothstep(0.1, 0.6, z);
     z += forehead * 0.06;
 
-    // Arcade sourcilière subtile
     const brow = Math.exp(-((y - 0.25) ** 2 / 0.014 + x ** 2 / 0.22)) * smoothstep(0.3, 0.75, z);
     z += brow * 0.055;
 
-    // Creux orbitaires doux (yeux gauche et droit)
     const eyeL = Math.exp(-((x - 0.28) ** 2 / 0.025 + (y - 0.11) ** 2 / 0.018));
     const eyeR = Math.exp(-((x + 0.28) ** 2 / 0.025 + (y - 0.11) ** 2 / 0.018));
     if (z > 0.35) {
       z -= (eyeL + eyeR) * 0.095;
     }
 
-    // Arête nasale sculptée
     const nose =
       Math.exp(-(x ** 2 / 0.012 + (y + 0.04) ** 2 / 0.036)) * smoothstep(0.4, 0.8, z);
     z += nose * 0.16;
 
-    // Pommettes douces
     const cheekL = Math.exp(-((x - 0.42) ** 2 / 0.045 + (y + 0.06) ** 2 / 0.04));
     const cheekR = Math.exp(-((x + 0.42) ** 2 / 0.045 + (y + 0.06) ** 2 / 0.04));
     if (z > 0.1) {
@@ -168,16 +180,16 @@ function buildSculptedHeadGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
-function buildNeckShouldersGeometry(): THREE.BufferGeometry {
+function buildNeckShouldersGeometry(): BufferGeometry {
   const points = [
-    new THREE.Vector2(0.01, -1.38),
-    new THREE.Vector2(0.95, -1.36),
-    new THREE.Vector2(0.76, -1.16),
-    new THREE.Vector2(0.45, -0.96),
-    new THREE.Vector2(0.37, -0.66),
-    new THREE.Vector2(0.39, -0.42),
+    new Vector2(0.01, -1.38),
+    new Vector2(0.95, -1.36),
+    new Vector2(0.76, -1.16),
+    new Vector2(0.45, -0.96),
+    new Vector2(0.37, -0.66),
+    new Vector2(0.39, -0.42),
   ];
-  const geo = new THREE.LatheGeometry(points, 44);
+  const geo = new LatheGeometry(points, 44);
   geo.scale(1.04, 1, 0.78);
   geo.translate(0, 0, -0.1);
   geo.computeVertexNormals();
@@ -213,7 +225,6 @@ const BUST_FRAGMENT_SHADER = /* glsl */ `
     vec3 N = normalize(vNormalView);
     vec3 V = normalize(vViewPos);
 
-    // Éclairage sculptural nocturne
     vec3 keyDir = normalize(vec3(0.55, 0.72, 0.85));
     vec3 rimDir = normalize(vec3(-0.75, 0.35, -0.65));
     float diff = max(dot(N, keyDir), 0.0);
@@ -228,11 +239,9 @@ const BUST_FRAGMENT_SHADER = /* glsl */ `
     vec3 color = mix(obsidian, slate, diff * 0.78 + 0.16);
     color += lavender * (fresnel * 0.52 + rim * 0.16);
 
-    // Lignes topographiques ultra-fines (signature sculpturale)
     float contour = smoothstep(0.92, 0.99, abs(sin(vLocalPos.y * 26.0 + vLocalPos.z * 6.0)));
     color += lavender * contour * (0.045 + fresnel * 0.07);
 
-    // Heatmap de douleur projetée directement sur la surface 3D
     float heat = 0.0;
     float ripple = 0.0;
     float hoverGlow = 0.0;
@@ -323,9 +332,9 @@ export function HeadPainMap3D({
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    let renderer: THREE.WebGLRenderer;
+    let renderer: WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({
+      renderer = new WebGLRenderer({
         antialias: true,
         alpha: true,
         powerPreference: 'default',
@@ -339,21 +348,26 @@ export function HeadPainMap3D({
     const height = Math.max(container.clientHeight, 280);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     renderer.setSize(width, height);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     container.appendChild(renderer.domElement);
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 30);
+    const scene = new Scene();
+    const camera = new PerspectiveCamera(35, width / height, 0.1, 30);
     camera.position.set(0, 0.05, 4.25);
 
-    const headGroup = new THREE.Group();
+    scene.add(new AmbientLight(0xc9c4ff, 0.4));
+    const keyLight = new DirectionalLight(0xdad4ff, 0.9);
+    keyLight.position.set(2, 3, 3);
+    scene.add(keyLight);
+
+    const headGroup = new Group();
     scene.add(headGroup);
 
-    const geometries: THREE.BufferGeometry[] = [];
-    const materials: THREE.Material[] = [];
+    const geometries: BufferGeometry[] = [];
+    const materials: Material[] = [];
 
-    const zonePositions = PAIN_ZONES.map((z) => new THREE.Vector3(...z.position));
+    const zonePositions = PAIN_ZONES.map((z) => new Vector3(...z.position));
     const zoneActiveArr = new Array<number>(8).fill(0);
 
     const bustUniforms = {
@@ -364,7 +378,7 @@ export function HeadPainMap3D({
       uHoverIndex: { value: -1 },
     };
 
-    const bustMaterial = new THREE.ShaderMaterial({
+    const bustMaterial = new ShaderMaterial({
       vertexShader: BUST_VERTEX_SHADER,
       fragmentShader: BUST_FRAGMENT_SHADER,
       uniforms: bustUniforms,
@@ -375,38 +389,35 @@ export function HeadPainMap3D({
     const neckGeo = buildNeckShouldersGeometry();
     geometries.push(headGeo, neckGeo);
 
-    const headMesh = new THREE.Mesh(headGeo, bustMaterial);
-    const neckMesh = new THREE.Mesh(neckGeo, bustMaterial);
+    const headMesh = new Mesh(headGeo, bustMaterial);
+    const neckMesh = new Mesh(neckGeo, bustMaterial);
     headGroup.add(headMesh, neckMesh);
 
-    // Oreilles discrètes pour le repère profil
-    const earGeo = new THREE.SphereGeometry(0.14, 16, 12);
+    const earGeo = new SphereGeometry(0.14, 16, 12);
     earGeo.scale(0.42, 1.28, 0.76);
     geometries.push(earGeo);
-    const leftEar = new THREE.Mesh(earGeo, bustMaterial);
+    const leftEar = new Mesh(earGeo, bustMaterial);
     leftEar.position.set(0.79, 0.04, -0.04);
-    const rightEar = new THREE.Mesh(earGeo, bustMaterial);
+    const rightEar = new Mesh(earGeo, bustMaterial);
     rightEar.position.set(-0.79, 0.04, -0.04);
     headGroup.add(leftEar, rightEar);
 
-    // Anneaux orbitaux fins (profondeur spatiale)
-    const ringGeo1 = new THREE.TorusGeometry(1.48, 0.0055, 8, 96);
-    const ringGeo2 = new THREE.TorusGeometry(1.66, 0.004, 8, 96);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0xa79bff,
+    const ringGeo1 = new TorusGeometry(1.48, 0.0055, 8, 96);
+    const ringGeo2 = new TorusGeometry(1.66, 0.004, 8, 96);
+    const ringMat = new MeshBasicMaterial({
+      color: new Color(0xa79bff),
       transparent: true,
       opacity: 0.22,
     });
     geometries.push(ringGeo1, ringGeo2);
     materials.push(ringMat);
 
-    const ring1 = new THREE.Mesh(ringGeo1, ringMat);
+    const ring1 = new Mesh(ringGeo1, ringMat);
     ring1.rotation.set(1.22, 0.25, 0);
-    const ring2 = new THREE.Mesh(ringGeo2, ringMat);
+    const ring2 = new Mesh(ringGeo2, ringMat);
     ring2.rotation.set(1.85, -0.45, 0.2);
     scene.add(ring1, ring2);
 
-    // Particules neurales douces
     const particleCount = 64;
     const pPositions = new Float32Array(particleCount * 3);
     const pScales = new Float32Array(particleCount);
@@ -419,11 +430,11 @@ export function HeadPainMap3D({
       pPositions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
       pScales[i] = 0.7 + ((i * 0.29) % 1.1);
     }
-    const particleGeo = new THREE.BufferGeometry();
-    particleGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
-    particleGeo.setAttribute('aScale', new THREE.BufferAttribute(pScales, 1));
+    const particleGeo = new BufferGeometry();
+    particleGeo.setAttribute('position', new BufferAttribute(pPositions, 3));
+    particleGeo.setAttribute('aScale', new BufferAttribute(pScales, 1));
     const particleUniforms = { uTime: { value: 0 } };
-    const particleMat = new THREE.ShaderMaterial({
+    const particleMat = new ShaderMaterial({
       vertexShader: PARTICLES_VERTEX_SHADER,
       fragmentShader: PARTICLES_FRAGMENT_SHADER,
       uniforms: particleUniforms,
@@ -432,18 +443,17 @@ export function HeadPainMap3D({
     });
     geometries.push(particleGeo);
     materials.push(particleMat);
-    const particles = new THREE.Points(particleGeo, particleMat);
+    const particles = new Points(particleGeo, particleMat);
     scene.add(particles);
 
-    // Repères cliquables discrets (hitboxes + points lumineux fins)
-    const hitMeshes: THREE.Mesh[] = [];
-    const pinMats: THREE.MeshBasicMaterial[] = [];
+    const hitMeshes: Mesh[] = [];
+    const pinMats: MeshBasicMaterial[] = [];
 
     PAIN_ZONES.forEach((def, index) => {
-      const hitGeo = new THREE.SphereGeometry(def.hitRadius, 14, 12);
-      const hitMat = new THREE.MeshBasicMaterial({ visible: false });
-      const pinGeo = new THREE.SphereGeometry(0.032, 12, 10);
-      const pinMat = new THREE.MeshBasicMaterial({
+      const hitGeo = new SphereGeometry(def.hitRadius, 14, 12);
+      const hitMat = new MeshPhysicalMaterial({ visible: false });
+      const pinGeo = new SphereGeometry(0.032, 12, 10);
+      const pinMat = new MeshBasicMaterial({
         color: 0xd0c9ff,
         transparent: true,
         opacity: 0.45,
@@ -451,21 +461,21 @@ export function HeadPainMap3D({
       geometries.push(hitGeo, pinGeo);
       materials.push(hitMat, pinMat);
 
-      const hit = new THREE.Mesh(hitGeo, hitMat);
+      const hit = new Mesh(hitGeo, hitMat);
       hit.position.set(...def.position);
       hit.userData = { zoneDef: def, zoneIndex: index };
       headGroup.add(hit);
       hitMeshes.push(hit);
 
-      const pin = new THREE.Mesh(pinGeo, pinMat);
+      const pin = new Mesh(pinGeo, pinMat);
       pin.position.set(...def.position);
       headGroup.add(pin);
       pinMats.push(pinMat);
     });
 
-    const occluders: THREE.Object3D[] = [headMesh, neckMesh];
-    const raycaster = new THREE.Raycaster();
-    const pointerNdc = new THREE.Vector2();
+    const occluders: Object3D[] = [headMesh, neckMesh];
+    const raycaster = new Raycaster();
+    const pointerNdc = new Vector2();
     let dragging = false;
     let movedDistance = 0;
     let lastX = 0;
@@ -569,7 +579,6 @@ export function HeadPainMap3D({
 
       const elapsed = (performance.now() - startTime) / 1000;
 
-      // Split strict Track (1:1 doigt/souris sans latence) vs Release (inertie douce amortie)
       if (dragging) {
         currentRotRef.current.yaw = targetRotRef.current.yaw;
         currentRotRef.current.pitch = targetRotRef.current.pitch;
@@ -680,6 +689,7 @@ export function HeadPainMap3D({
 
       <div
         ref={containerRef}
+        role="region"
         tabIndex={0}
         onKeyDown={handleKeyDown}
         aria-label="Modèle 3D interactif de la tête pour sélectionner les zones de douleur. Utilisez les flèches pour tourner."

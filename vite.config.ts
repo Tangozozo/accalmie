@@ -9,6 +9,7 @@ export default defineConfig({
   base: basePath,
   build: {
     rollupOptions: {
+      external: ['html2canvas', 'dompurify'],
       output: {
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],

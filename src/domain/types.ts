@@ -96,7 +96,7 @@ export const AttackSchema = BaseRecordSchema.extend({
       missedWorkOrStudy: TriStateSchema.default('unassessed'),
       reducedActivity: TriStateSchema.default('unassessed'),
     })
-    .default({}),
+    .default({ missedWorkOrStudy: 'unassessed', reducedActivity: 'unassessed' }),
   notes: z.string().default(''),
 });
 export type Attack = z.infer<typeof AttackSchema>;
@@ -141,7 +141,7 @@ export const SettingsSchema = z.object({
     .object({
       menstrualCycle: z.boolean().default(false),
     })
-    .default({}),
+    .default({ menstrualCycle: false }),
   lastBackupAt: z.string().datetime().nullable().default(null),
   updatedAt: z.string().datetime(),
 });
@@ -166,7 +166,7 @@ export const AttackDraftPayloadSchema = z.object({
       missedWorkOrStudy: TriStateSchema.default('unassessed'),
       reducedActivity: TriStateSchema.default('unassessed'),
     })
-    .default({}),
+    .default({ missedWorkOrStudy: 'unassessed', reducedActivity: 'unassessed' }),
   notes: z.string().default(''),
 });
 export type AttackDraftPayload = z.infer<typeof AttackDraftPayloadSchema>;

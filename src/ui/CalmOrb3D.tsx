@@ -1,5 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import * as THREE from 'three';
+import {
+  ACESFilmicToneMapping,
+  Color,
+  IcosahedronGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Scene,
+  ShaderMaterial,
+  TorusGeometry,
+  Vector2,
+  WebGLRenderer,
+} from 'three';
 
 interface CalmOrb3DProps {
   disabled?: boolean;
@@ -63,7 +76,6 @@ const AURORA_FRAGMENT = /* glsl */ `
     float ribbon = smoothstep(0.55, 0.92, f) * (0.26 + uBreath * 0.14);
     col += lavender * ribbon;
 
-    // Vignette douce pour garder un contraste parfait sous le texte
     float vig = smoothstep(1.35, 0.2, length(uv - vec2(0.68, 0.45)));
     col = mix(deepNight, col, 0.45 + vig * 0.55);
 
@@ -139,9 +151,9 @@ export function CalmOrb3D({
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    let renderer: THREE.WebGLRenderer;
+    let renderer: WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({
+      renderer = new WebGLRenderer({
         antialias: true,
         alpha: true,
         powerPreference: 'default',
@@ -155,58 +167,55 @@ export function CalmOrb3D({
     const height = Math.max(container.clientHeight, 180);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     renderer.setSize(width, height);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = ACESFilmicToneMapping;
     container.appendChild(renderer.domElement);
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 20);
+    const scene = new Scene();
+    const camera = new PerspectiveCamera(34, width / height, 0.1, 20);
     camera.position.set(0, 0, 4.2);
 
-    // 1. Fond Aurora GLSL
-    const bgGeo = new THREE.PlaneGeometry(2, 2);
+    const bgGeo = new PlaneGeometry(2, 2);
     const auroraUniforms = {
       uTime: { value: 0 },
-      uPointer: { value: new THREE.Vector2(0, 0) },
+      uPointer: { value: new Vector2(0, 0) },
       uBreath: { value: 0 },
     };
-    const bgMat = new THREE.ShaderMaterial({
+    const bgMat = new ShaderMaterial({
       vertexShader: AURORA_VERTEX,
       fragmentShader: AURORA_FRAGMENT,
       uniforms: auroraUniforms,
       depthTest: false,
       depthWrite: false,
     });
-    const bgQuad = new THREE.Mesh(bgGeo, bgMat);
+    const bgQuad = new Mesh(bgGeo, bgMat);
     bgQuad.renderOrder = -1;
     scene.add(bgQuad);
 
-    // 2. Orbe cristallin respirant
-    const orbGeo = new THREE.IcosahedronGeometry(0.95, 28);
+    const orbGeo = new IcosahedronGeometry(0.95, 28);
     const orbUniforms = {
       uTime: { value: 0 },
       uAmplitude: { value: prefersReduced ? 0.025 : 0.068 + (1 - calmRatio) * 0.035 },
       uBreath: { value: 0 },
-      uBaseColor: { value: new THREE.Color('#181b2a') },
-      uAccentColor: { value: new THREE.Color('#a79bff') },
+      uBaseColor: { value: new Color('#181b2a') },
+      uAccentColor: { value: new Color('#a79bff') },
     };
-    const orbMat = new THREE.ShaderMaterial({
+    const orbMat = new ShaderMaterial({
       vertexShader: ORB_VERTEX,
       fragmentShader: ORB_FRAGMENT,
       uniforms: orbUniforms,
       transparent: true,
     });
-    const orb = new THREE.Mesh(orbGeo, orbMat);
+    const orb = new Mesh(orbGeo, orbMat);
     orb.position.set(width > 520 ? 1.05 : 0, 0, 0);
     scene.add(orb);
 
-    // 3. Anneau orbital fin
-    const haloGeo = new THREE.TorusGeometry(1.32, 0.008, 8, 96);
-    const haloMat = new THREE.MeshBasicMaterial({
+    const haloGeo = new TorusGeometry(1.32, 0.008, 8, 96);
+    const haloMat = new MeshBasicMaterial({
       color: 0xa79bff,
       transparent: true,
       opacity: 0.28,
     });
-    const halo = new THREE.Mesh(haloGeo, haloMat);
+    const halo = new Mesh(haloGeo, haloMat);
     halo.position.copy(orb.position);
     halo.rotation.set(1.18, 0.35, 0);
     scene.add(halo);
@@ -252,7 +261,6 @@ export function CalmOrb3D({
       pointerCurrent.current.x += (pointerTarget.current.x - pointerCurrent.current.x) * 0.06;
       pointerCurrent.current.y += (pointerTarget.current.y - pointerCurrent.current.y) * 0.06;
 
-      // Cycle de respiration 10 s (4 s inspir / 6 s expir) si actif, sinon respiration douce
       const cycle = elapsed % 10;
       const breath = breathingRef.current
         ? cycle < 4

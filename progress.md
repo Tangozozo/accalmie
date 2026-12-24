@@ -1,22 +1,23 @@
 # État du projet — Accalmie
 
 ## Phase actuelle
-- **Phase 5 (E2E Playwright, WCAG 2.2 AA & GitHub Pages)** : terminée (`npm run verify` vert 47/47 + `npm run test:e2e` vert 4/4).
+- **Phase 6 (Mise en ligne, perf & dette technique)** : code & tests terminés (`npm run verify` 47/47 + `npm run test:e2e` 13/13 sur Chromium, Firefox, WebKit + 14 captures de référence).
 
 ## Fait
-- **Phases 0–4** : socle Vite/React 19/TS/Tailwind v4/Zod/Dexie v2 (migration v1 → v2), saisie express < 15 s, fiche tri-état + brouillon IndexedDB, médicaments/prises + Undo, journal quotidien, calendrier mensuel, analyses aux bornes (`9/10`, `14/15`, `29/30 j`) + Recharts, rapport médecin PDF/print, import JSON + sauvegarde chiffrée AES-GCM-256, PWA `NetworkFirst`, urgence 15/112.
-- **Refonte Motion & 3D** : buste anatomique 3D GLSL avec heatmap douleur cliquable, sanctuaire Aurora + respiration 4/6, polish Emil Kowalski (courbes calibrées, pilule glissante `TriStateField`, tracking 1:1 3D), audit mobile P0/P1/P2 corrigé.
-- **Phase 5 (`e2e/accalmie.spec.ts`, `.github/workflows/deploy.yml`, `README.md`)** :
-  - Suite Playwright E2E sur build de production (`vite preview`) : persistance après reload, zéro fuite réseau/`localStorage`, **mode hors ligne**, mobile `390×844` (0 débordement, cibles ≥ 48 px), **audit WCAG 2.2 AA (`axe-core`) : 0 violation critical/serious sur les 7 écrans**.
-  - Job E2E ajouté à `ci.yml`, workflow `deploy.yml` GitHub Pages (`VITE_BASE_PATH=/accalmie/`, SHAs épinglés), `SafeBoundary` autour des chunks 3D lazy hors ligne.
+- **Phases 0–5** : socle Vite/React 19/TS/Dexie v2/PWA `NetworkFirst`, saisie express + buste 3D GLSL + Aurora/respiration 4/6, médicaments/prises, journal quotidien, calendrier, analyses bornes exactes (`9/10`, `14/15`, `29/30 j`), rapport PDF, sauvegarde AES-GCM-256, E2E WCAG 2.2 AA.
+- **Allègement & sécurité (`npm audit`)** :
+  - `recharts` supprimé et remplacé par un graphique SVG maison (`AnalyticsPage` : `444 kB` → `10 kB` / `2.70 kB` gzip).
+  - `html2canvas` (`202 kB`) et `dompurify` (`34 kB`) exclus du bundle ; imports ciblés Three.js ; routes non critiques en `React.lazy`.
+  - Budget de performance CI bloquant (`scripts/check-bundle.mjs`) : `160.84 kB` gzip au premier chargement (limite `165 kB` avec `zod@4.6.7`).
+  - `zod@^4.6.7`, `vitest@^5.1.2`, `jsdom@^31.3.0` : **0 vulnérabilité en production** (`npm audit --omit=dev`), 0 critical/high en dev.
+- **Multi-moteurs & qualité tests** : Playwright étendu à **Chromium, Firefox, WebKit**, régression visuelle sur 14 captures (`e2e/__screenshots__/`), mock canvas dans `setup.ts`, `role="region"` ajouté sur `HeadPainMap3D`.
 
 ## Décisions actées
-- Dépendances Phase 5 : `@playwright/test` et `@axe-core/playwright` (dev uniquement).
-- Déploiement GitHub Pages sur `https://tangozozo.github.io/accalmie/` avec `HashRouter` et PWA `NetworkFirst`.
+- Suppression de `recharts` au profit d’un composant SVG natif accessible.
+- Limite CI `165 kB` gzip (plancher avec `zod@4.6.7` + `dexie@4` + `react@19`).
 
 ## Pièges verrouillés en tests
-- Contraste hors-mois du calendrier (remplacé `opacity-45` par `text-[var(--text-secondary)]`) et `role="group"` validés par `axe-core` WCAG 2.2 AA.
-- `SafeBoundary` protège la saisie crise contre toute indisponibilité d’un chunk 3D lazy avant activation du Service Worker.
+- `role="region"` sur le conteneur 3D corrige `aria-prohibited-attr` détecté par Firefox/axe-core.
 
 ## Prochaine étape
-- Activer **GitHub Pages (Source : GitHub Actions)** dans les réglages du dépôt `Tangozozo/accalmie` si ce n’est pas déjà fait, puis vérifier l’URL publique.
+- Activer **GitHub Pages (Source : GitHub Actions)** dans les réglages du dépôt `Tangozozo/accalmie` (`https://tangozozo.github.io/accalmie/` renvoyait 404) et tester la PWA sur iPhone/Android réels, puis **Phase 7** (saisie en < 5 s).

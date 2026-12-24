@@ -113,6 +113,7 @@ test.describe('Accalmie E2E — Local-first, hors ligne, mobile et WCAG 2.2 AA',
       await page.goto(route);
       await page.waitForLoadState('networkidle');
       await expect(page.locator('main h1')).toBeVisible();
+      await page.waitForTimeout(250);
 
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
@@ -125,6 +126,35 @@ test.describe('Accalmie E2E — Local-first, hors ligne, mobile et WCAG 2.2 AA',
         blocking,
         `Violations WCAG critical/serious sur ${route}: ${blocking.map((v) => v.id).join(', ')}`,
       ).toEqual([]);
+    }
+  });
+
+  test('régression visuelle : captures de référence des 7 écrans en 390×844 et 1280×800', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Captures de référence exécutées sur Chromium');
+
+    await page.clock.install({ time: new Date('2026-12-24T12:00:00Z') });
+
+    // Mode repos visuel activé pour un rendu 100 % déterministe
+    await page.goto('/#/reglages');
+    await page.getByRole('switch').first().click();
+
+    const viewports = [
+      { name: 'mobile', width: 390, height: 844 },
+      { name: 'desktop', width: 1280, height: 800 },
+    ] as const;
+
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      for (const route of ROUTES) {
+        const slug = route === '/#/' ? 'home' : route.replace('/#/', '').replace('/', '-');
+        await page.goto(route);
+        await page.waitForLoadState('networkidle');
+        await expect(page.locator('main h1')).toBeVisible();
+        await expect(page).toHaveScreenshot(`${vp.name}-${slug}.png`);
+      }
     }
   });
 });

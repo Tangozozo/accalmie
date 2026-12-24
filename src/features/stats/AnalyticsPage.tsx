@@ -1,13 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { attackRepo, dailyLogRepo, intakeRepo, medicationRepo } from '../../data/repositories';
 import {
   buildMonthlySeries,
@@ -15,6 +6,7 @@ import {
   computePeriodSummary,
   type AnalyticsPeriod,
   type BenchmarkMetric,
+  type MonthlySeriesPoint,
 } from '../../domain/analytics';
 import { SYMPTOM_LABELS, formatDurationFr } from '../../domain/attack';
 import type { Attack, DailyLog, Intake, Medication } from '../../domain/types';
@@ -24,6 +16,71 @@ const PERIOD_OPTIONS: ReadonlyArray<{ value: AnalyticsPeriod; label: string }> =
   { value: '90d', label: '90 jours' },
   { value: 'all', label: 'Tout' },
 ];
+
+function MonthlyBarChartSvg({ series }: { series: readonly MonthlySeriesPoint[] }) {
+  const maxDays = Math.max(1, ...series.map((p) => p.attackDays));
+  const chartHeight = 132;
+  const barWidth = 44;
+  const gap = 30;
+  const startX = 36;
+  const viewWidth = startX + series.length * (barWidth + gap) + 12;
+
+  return (
+    <svg
+      viewBox={`0 0 ${viewWidth} ${chartHeight + 34}`}
+      role="img"
+      aria-label="Graphique en barres des jours avec crise sur les 6 derniers mois"
+      className="w-full max-h-56 overflow-visible"
+    >
+      {[0, 0.5, 1].map((ratio) => {
+        const y = chartHeight - ratio * (chartHeight - 16);
+        const tick = Math.round(ratio * maxDays);
+        return (
+          <g key={ratio}>
+            <line
+              x1={26}
+              x2={viewWidth - 8}
+              y1={y}
+              y2={y}
+              stroke="#2d3140"
+              strokeDasharray="3 3"
+              strokeWidth={1}
+            />
+            <text x={20} y={y + 4} textAnchor="end" fill="#9aa2b6" fontSize="11">
+              {tick}
+            </text>
+          </g>
+        );
+      })}
+      {series.map((pt, index) => {
+        const barH = Math.max(2, (pt.attackDays / maxDays) * (chartHeight - 16));
+        const x = startX + index * (barWidth + gap);
+        const y = chartHeight - barH;
+        return (
+          <g key={pt.monthKey}>
+            <rect
+              x={x}
+              y={pt.attackDays === 0 ? chartHeight - 2 : y}
+              width={barWidth}
+              height={pt.attackDays === 0 ? 2 : barH}
+              rx={6}
+              fill={pt.attackDays === 0 ? '#2d3140' : '#a79bff'}
+            />
+            <text
+              x={x + barWidth / 2}
+              y={chartHeight + 18}
+              textAnchor="middle"
+              fill="#9aa2b6"
+              fontSize="12"
+            >
+              {pt.label}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 
 interface BenchmarkRowProps {
   title: string;
@@ -136,25 +193,25 @@ export function AnalyticsPage() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3.5">
             <p className="text-xs text-[var(--text-secondary)]">Jours avec crise</p>
-            <p className="mt-1 text-2xl font-bold text-[var(--accent)]">
+            <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--accent)]">
               {summary.uniqueAttackDays}
             </p>
           </div>
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3.5">
             <p className="text-xs text-[var(--text-secondary)]">Crises notées</p>
-            <p className="mt-1 text-2xl font-bold text-[var(--text-primary)]">
+            <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">
               {summary.attackCount}
             </p>
           </div>
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3.5">
             <p className="text-xs text-[var(--text-secondary)]">Intensité moyenne</p>
-            <p className="mt-1 text-2xl font-bold text-[var(--text-primary)]">
+            <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">
               {summary.averagePeakIntensity !== null ? `${summary.averagePeakIntensity}/10` : '—'}
             </p>
           </div>
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3.5">
             <p className="text-xs text-[var(--text-secondary)]">Durée moyenne</p>
-            <p className="mt-1 text-xl font-bold text-[var(--text-primary)]">
+            <p className="mt-1 text-xl font-bold tabular-nums text-[var(--text-primary)]">
               {summary.averageDurationMinutes !== null
                 ? formatDurationFr(summary.averageDurationMinutes)
                 : '—'}
@@ -205,28 +262,7 @@ export function AnalyticsPage() {
           </p>
         ) : (
           <>
-            <div className="h-56 w-full" aria-hidden="true">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={monthlySeries} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                  <CartesianGrid stroke="#2d3140" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="label" stroke="#a6acb8" tick={{ fill: '#a6acb8', fontSize: 12 }} />
-                  <YAxis
-                    allowDecimals={false}
-                    stroke="#a6acb8"
-                    tick={{ fill: '#a6acb8', fontSize: 12 }}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#1a1c24',
-                      borderColor: '#2d3140',
-                      borderRadius: '12px',
-                      color: '#e5e7eb',
-                    }}
-                  />
-                  <Bar dataKey="attackDays" name="Jours avec crise" fill="#a79bff" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <MonthlyBarChartSvg series={monthlySeries} />
             <ul className="grid grid-cols-3 gap-2 text-xs sm:grid-cols-6">
               {monthlySeries.map((pt) => (
                 <li
@@ -234,7 +270,9 @@ export function AnalyticsPage() {
                   className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] px-2 py-1.5 text-center"
                 >
                   <span className="block capitalize text-[var(--text-secondary)]">{pt.label}</span>
-                  <span className="font-semibold text-[var(--text-primary)]">{pt.attackDays} j</span>
+                  <span className="font-semibold tabular-nums text-[var(--text-primary)]">
+                    {pt.attackDays} j
+                  </span>
                 </li>
               ))}
             </ul>
@@ -262,7 +300,7 @@ export function AnalyticsPage() {
                 className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3.5 py-2.5 text-sm"
               >
                 <span className="text-[var(--text-primary)]">Associé à : {item.trigger}</span>
-                <span className="font-semibold text-[var(--accent)]">
+                <span className="font-semibold tabular-nums text-[var(--accent)]">
                   {item.count} ({item.sharePercent} %)
                 </span>
               </li>
@@ -284,7 +322,7 @@ export function AnalyticsPage() {
               className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3.5 py-2 text-sm"
             >
               <span className="text-[var(--text-primary)]">{SYMPTOM_LABELS[stat.key]}</span>
-              <span className="text-xs text-[var(--text-secondary)]">
+              <span className="text-xs tabular-nums text-[var(--text-secondary)]">
                 {stat.presentRatePercent !== null
                   ? `${stat.presentRatePercent} % (${stat.present}/${stat.evaluated} évaluées)`
                   : 'Non évalué'}
