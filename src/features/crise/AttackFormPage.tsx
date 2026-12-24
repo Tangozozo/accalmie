@@ -152,8 +152,17 @@ export function AttackFormPage() {
     }
 
     void loadInitial();
+
+    function onVisualsChanged(e: Event) {
+      const detail = (e as CustomEvent<boolean>).detail;
+      if (typeof detail === 'boolean') {
+        setReducedVisuals(detail);
+      }
+    }
+    window.addEventListener('accalmie:reduced-visuals', onVisualsChanged);
     return () => {
       cancelled = true;
+      window.removeEventListener('accalmie:reduced-visuals', onVisualsChanged);
     };
   }, [draftKey, id]);
 

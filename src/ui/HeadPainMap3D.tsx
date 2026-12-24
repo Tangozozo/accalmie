@@ -16,76 +16,71 @@ interface PainZoneDef {
   location: string;
   sideHint?: 'left' | 'right';
   position: [number, number, number];
-  radius: number;
+  hitRadius: number;
 }
 
 const PAIN_ZONES: readonly PainZoneDef[] = [
-  {
-    id: 'front',
-    label: 'Front',
-    location: 'Front',
-    position: [0, 0.42, 0.84],
-    radius: 0.21,
-  },
+  { id: 'front', label: 'Front', location: 'Front', position: [0, 0.44, 0.84], hitRadius: 0.28 },
   {
     id: 'tempe-gauche',
     label: 'Tempe gauche',
     location: 'Tempe',
     sideHint: 'left',
-    position: [0.76, 0.22, 0.28],
-    radius: 0.19,
+    position: [0.76, 0.24, 0.26],
+    hitRadius: 0.26,
   },
   {
     id: 'tempe-droite',
     label: 'Tempe droite',
     location: 'Tempe',
     sideHint: 'right',
-    position: [-0.76, 0.22, 0.28],
-    radius: 0.19,
+    position: [-0.76, 0.24, 0.26],
+    hitRadius: 0.26,
   },
   {
     id: 'oeil-gauche',
     label: 'Œil gauche',
     location: 'Autour de l’œil',
     sideHint: 'left',
-    position: [0.3, 0.14, 0.88],
-    radius: 0.16,
+    position: [0.3, 0.14, 0.85],
+    hitRadius: 0.22,
   },
   {
     id: 'oeil-droit',
     label: 'Œil droit',
     location: 'Autour de l’œil',
     sideHint: 'right',
-    position: [-0.3, 0.14, 0.88],
-    radius: 0.16,
+    position: [-0.3, 0.14, 0.85],
+    hitRadius: 0.22,
   },
   {
     id: 'arriere',
     label: 'Arrière du crâne',
     location: 'Arrière du crâne',
-    position: [0, 0.14, -0.92],
-    radius: 0.24,
+    position: [0, 0.18, -0.92],
+    hitRadius: 0.34,
   },
   {
     id: 'nuque',
     label: 'Nuque',
     location: 'Nuque',
-    position: [0, -0.68, -0.42],
-    radius: 0.22,
+    position: [0, -0.74, -0.36],
+    hitRadius: 0.3,
   },
   {
     id: 'diffus',
     label: 'Sommet (diffus)',
     location: 'Diffus',
-    position: [0, 1.05, 0],
-    radius: 0.22,
+    position: [0, 1.06, 0.02],
+    hitRadius: 0.3,
   },
 ];
 
 const VIEW_PRESETS: ReadonlyArray<{ label: string; yaw: number; pitch: number }> = [
-  { label: 'Face', yaw: 0, pitch: 0.08 },
-  { label: 'Gauche', yaw: -1.15, pitch: 0.05 },
-  { label: 'Droite', yaw: 1.15, pitch: 0.05 },
+  { label: '3/4', yaw: 0.42, pitch: 0.08 },
+  { label: 'Face', yaw: 0, pitch: 0.06 },
+  { label: 'Gauche', yaw: -1.2, pitch: 0.04 },
+  { label: 'Droite', yaw: 1.2, pitch: 0.04 },
   { label: 'Arrière', yaw: Math.PI, pitch: 0.08 },
 ];
 
@@ -101,6 +96,198 @@ function isZoneActive(
   return true;
 }
 
+function clamp01(v: number): number {
+  return Math.max(0, Math.min(1, v));
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = clamp01((x - edge0) / (edge1 - edge0));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Sculptage procédural d'une tête anatomique harmonieuse (crâne, arcades, orbites, nez, mâchoire).
+ */
+function buildSculptedHeadGeometry(): THREE.BufferGeometry {
+  const geo = new THREE.SphereGeometry(1, 72, 56);
+  const pos = geo.attributes.position;
+  if (!pos) return geo;
+
+  for (let i = 0; i < pos.count; i += 1) {
+    let x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i);
+
+    // Proportions crâniennes générales
+    x *= 0.84;
+    y *= 1.1;
+    z *= 0.96;
+
+    // Affinement progressif des joues vers le menton (y < 0.05)
+    const lowerFace = smoothstep(0.08, -0.92, y);
+    x *= 1 - lowerFace * 0.34;
+    if (z > 0) {
+      z += lowerFace * 0.14 * (1 - Math.abs(x) * 0.8);
+    } else {
+      // Base occipitale légèrement rentrée vers la nuque
+      z *= 1 - lowerFace * 0.36;
+    }
+
+    // Dôme frontal légèrement avancé
+    const forehead = Math.exp(-((y - 0.44) ** 2 / 0.16 + x ** 2 / 0.36)) * smoothstep(0.1, 0.6, z);
+    z += forehead * 0.06;
+
+    // Arcade sourcilière subtile
+    const brow = Math.exp(-((y - 0.25) ** 2 / 0.014 + x ** 2 / 0.22)) * smoothstep(0.3, 0.75, z);
+    z += brow * 0.055;
+
+    // Creux orbitaires doux (yeux gauche et droit)
+    const eyeL = Math.exp(-((x - 0.28) ** 2 / 0.025 + (y - 0.11) ** 2 / 0.018));
+    const eyeR = Math.exp(-((x + 0.28) ** 2 / 0.025 + (y - 0.11) ** 2 / 0.018));
+    if (z > 0.35) {
+      z -= (eyeL + eyeR) * 0.095;
+    }
+
+    // Arête nasale sculptée
+    const nose =
+      Math.exp(-(x ** 2 / 0.012 + (y + 0.04) ** 2 / 0.036)) * smoothstep(0.4, 0.8, z);
+    z += nose * 0.16;
+
+    // Pommettes douces
+    const cheekL = Math.exp(-((x - 0.42) ** 2 / 0.045 + (y + 0.06) ** 2 / 0.04));
+    const cheekR = Math.exp(-((x + 0.42) ** 2 / 0.045 + (y + 0.06) ** 2 / 0.04));
+    if (z > 0.1) {
+      x += Math.sign(x) * (cheekL + cheekR) * 0.04;
+      z += (cheekL + cheekR) * 0.04;
+    }
+
+    pos.setXYZ(i, x, y + 0.1, z);
+  }
+
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function buildNeckShouldersGeometry(): THREE.BufferGeometry {
+  const points = [
+    new THREE.Vector2(0.01, -1.38),
+    new THREE.Vector2(0.95, -1.36),
+    new THREE.Vector2(0.76, -1.16),
+    new THREE.Vector2(0.45, -0.96),
+    new THREE.Vector2(0.37, -0.66),
+    new THREE.Vector2(0.39, -0.42),
+  ];
+  const geo = new THREE.LatheGeometry(points, 44);
+  geo.scale(1.04, 1, 0.78);
+  geo.translate(0, 0, -0.1);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const BUST_VERTEX_SHADER = /* glsl */ `
+  varying vec3 vNormalView;
+  varying vec3 vViewPos;
+  varying vec3 vLocalPos;
+
+  void main() {
+    vLocalPos = position;
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    vNormalView = normalize(normalMatrix * normal);
+    vViewPos = -mvPosition.xyz;
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+const BUST_FRAGMENT_SHADER = /* glsl */ `
+  uniform float uTime;
+  uniform float uIntensity;
+  uniform vec3 uZonePos[8];
+  uniform float uZoneActive[8];
+  uniform int uHoverIndex;
+
+  varying vec3 vNormalView;
+  varying vec3 vViewPos;
+  varying vec3 vLocalPos;
+
+  void main() {
+    vec3 N = normalize(vNormalView);
+    vec3 V = normalize(vViewPos);
+
+    // Éclairage sculptural nocturne
+    vec3 keyDir = normalize(vec3(0.55, 0.72, 0.85));
+    vec3 rimDir = normalize(vec3(-0.75, 0.35, -0.65));
+    float diff = max(dot(N, keyDir), 0.0);
+    float rim = max(dot(N, rimDir), 0.0);
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.5);
+
+    vec3 obsidian = vec3(0.085, 0.095, 0.145);
+    vec3 slate = vec3(0.16, 0.18, 0.28);
+    vec3 lavender = vec3(0.655, 0.608, 1.0);
+    vec3 softGlow = vec3(0.82, 0.77, 1.0);
+
+    vec3 color = mix(obsidian, slate, diff * 0.78 + 0.16);
+    color += lavender * (fresnel * 0.52 + rim * 0.16);
+
+    // Lignes topographiques ultra-fines (signature sculpturale)
+    float contour = smoothstep(0.92, 0.99, abs(sin(vLocalPos.y * 26.0 + vLocalPos.z * 6.0)));
+    color += lavender * contour * (0.045 + fresnel * 0.07);
+
+    // Heatmap de douleur projetée directement sur la surface 3D
+    float heat = 0.0;
+    float ripple = 0.0;
+    float hoverGlow = 0.0;
+    float intensityScale = 0.55 + (uIntensity / 10.0) * 0.75;
+
+    for (int i = 0; i < 8; i++) {
+      float dist = distance(vLocalPos, uZonePos[i]);
+      if (uZoneActive[i] > 0.5) {
+        float core = exp(-dist * dist * 8.2);
+        float wave = sin(dist * 17.0 - uTime * 2.8) * 0.5 + 0.5;
+        float ring = smoothstep(0.55, 0.08, dist) * wave * 0.42;
+        heat += (core + ring) * intensityScale;
+        ripple += ring;
+      }
+      if (i == uHoverIndex) {
+        hoverGlow += exp(-dist * dist * 13.0) * 0.55;
+      }
+    }
+
+    heat = clamp(heat, 0.0, 1.35);
+    color = mix(color, lavender, clamp(heat * 0.78, 0.0, 0.92));
+    color += softGlow * (ripple * 0.35 + hoverGlow * 0.5);
+
+    gl_FragColor = vec4(color, 0.98);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+const PARTICLES_VERTEX_SHADER = /* glsl */ `
+  uniform float uTime;
+  attribute float aScale;
+  varying float vAlpha;
+
+  void main() {
+    vec3 p = position;
+    p.y += sin(uTime * 0.55 + position.x * 3.0) * 0.05;
+    vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+    gl_PointSize = aScale * (140.0 / -mvPosition.z);
+    vAlpha = 0.25 + 0.2 * sin(uTime * 0.9 + position.z * 4.0);
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+const PARTICLES_FRAGMENT_SHADER = /* glsl */ `
+  varying float vAlpha;
+
+  void main() {
+    float d = length(gl_PointCoord - vec2(0.5));
+    if (d > 0.5) discard;
+    float soft = smoothstep(0.5, 0.05, d);
+    gl_FragColor = vec4(0.655, 0.608, 1.0, soft * vAlpha);
+  }
+`;
+
 export function HeadPainMap3D({
   locations,
   painSide,
@@ -109,8 +296,10 @@ export function HeadPainMap3D({
   onSelectZone,
 }: HeadPainMap3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const targetRotRef = useRef<{ yaw: number; pitch: number }>({ yaw: 0.28, pitch: 0.08 });
-  const currentRotRef = useRef<{ yaw: number; pitch: number }>({ yaw: 0.28, pitch: 0.08 });
+  const targetRotRef = useRef<{ yaw: number; pitch: number }>({ yaw: 0.42, pitch: 0.08 });
+  const currentRotRef = useRef<{ yaw: number; pitch: number }>({ yaw: 0.42, pitch: 0.08 });
+  const velocityRef = useRef<{ yaw: number; pitch: number }>({ yaw: 0, pitch: 0 });
+  const hoveredIndexRef = useRef<number>(-1);
   const locationsRef = useRef(locations);
   const painSideRef = useRef(painSide);
   const intensityRef = useRef(intensity);
@@ -139,7 +328,7 @@ export function HeadPainMap3D({
       renderer = new THREE.WebGLRenderer({
         antialias: true,
         alpha: true,
-        powerPreference: 'low-power',
+        powerPreference: 'default',
       });
     } catch {
       setWebglUnavailable(true);
@@ -147,138 +336,134 @@ export function HeadPainMap3D({
     }
 
     const width = Math.max(container.clientWidth, 280);
-    const height = Math.max(container.clientHeight, 260);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const height = Math.max(container.clientHeight, 280);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.08;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 30);
-    camera.position.set(0, 0.1, 4.15);
+    const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 30);
+    camera.position.set(0, 0.05, 4.25);
 
-    // Éclairage nocturne doux (zéro éblouissement)
-    scene.add(new THREE.AmbientLight(0xc9c4ff, 0.55));
-    const keyLight = new THREE.DirectionalLight(0xdad4ff, 1.35);
-    keyLight.position.set(2.4, 3.2, 3.5);
-    scene.add(keyLight);
-
-    const rimLight = new THREE.DirectionalLight(0x8e80ff, 1.05);
-    rimLight.position.set(-2.6, 1.4, -2.5);
-    scene.add(rimLight);
-
-    // Groupe principal de la tête sculptée
     const headGroup = new THREE.Group();
     scene.add(headGroup);
 
     const geometries: THREE.BufferGeometry[] = [];
     const materials: THREE.Material[] = [];
 
-    const skinMat = new THREE.MeshPhysicalMaterial({
-      color: 0x1d2030,
-      roughness: 0.52,
-      metalness: 0.08,
-      clearcoat: 0.25,
-      clearcoatRoughness: 0.6,
+    const zonePositions = PAIN_ZONES.map((z) => new THREE.Vector3(...z.position));
+    const zoneActiveArr = new Array<number>(8).fill(0);
+
+    const bustUniforms = {
+      uTime: { value: 0 },
+      uIntensity: { value: intensityRef.current },
+      uZonePos: { value: zonePositions },
+      uZoneActive: { value: zoneActiveArr },
+      uHoverIndex: { value: -1 },
+    };
+
+    const bustMaterial = new THREE.ShaderMaterial({
+      vertexShader: BUST_VERTEX_SHADER,
+      fragmentShader: BUST_FRAGMENT_SHADER,
+      uniforms: bustUniforms,
     });
-    const wireMat = new THREE.MeshBasicMaterial({
-      color: 0xa79bff,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.08,
-    });
-    materials.push(skinMat, wireMat);
+    materials.push(bustMaterial);
 
-    // Crâne principal
-    const craniumGeo = new THREE.SphereGeometry(0.95, 36, 28);
-    craniumGeo.scale(0.86, 1.08, 0.96);
-    geometries.push(craniumGeo);
-    const cranium = new THREE.Mesh(craniumGeo, skinMat);
-    cranium.position.set(0, 0.16, 0);
-    headGroup.add(cranium);
+    const headGeo = buildSculptedHeadGeometry();
+    const neckGeo = buildNeckShouldersGeometry();
+    geometries.push(headGeo, neckGeo);
 
-    const craniumWire = new THREE.Mesh(craniumGeo, wireMat);
-    craniumWire.position.copy(cranium.position);
-    craniumWire.scale.setScalar(1.008);
-    headGroup.add(craniumWire);
+    const headMesh = new THREE.Mesh(headGeo, bustMaterial);
+    const neckMesh = new THREE.Mesh(neckGeo, bustMaterial);
+    headGroup.add(headMesh, neckMesh);
 
-    // Mâchoire / menton stylisé
-    const jawGeo = new THREE.SphereGeometry(0.64, 24, 20);
-    jawGeo.scale(0.82, 0.95, 0.85);
-    geometries.push(jawGeo);
-    const jaw = new THREE.Mesh(jawGeo, skinMat);
-    jaw.position.set(0, -0.34, 0.2);
-    headGroup.add(jaw);
-
-    // Arête nasale discrète (repère d'orientation face/profil)
-    const noseGeo = new THREE.ConeGeometry(0.11, 0.36, 12);
-    geometries.push(noseGeo);
-    const nose = new THREE.Mesh(noseGeo, skinMat);
-    nose.position.set(0, -0.02, 0.9);
-    nose.rotation.x = 0.28;
-    headGroup.add(nose);
-
-    // Oreilles (repères latéraux gauche/droite)
-    const earGeo = new THREE.SphereGeometry(0.16, 16, 12);
-    earGeo.scale(0.45, 1.25, 0.85);
+    // Oreilles discrètes pour le repère profil
+    const earGeo = new THREE.SphereGeometry(0.14, 16, 12);
+    earGeo.scale(0.42, 1.28, 0.76);
     geometries.push(earGeo);
-    const leftEar = new THREE.Mesh(earGeo, skinMat);
-    leftEar.position.set(0.82, -0.02, -0.04);
-    headGroup.add(leftEar);
-    const rightEar = new THREE.Mesh(earGeo, skinMat);
-    rightEar.position.set(-0.82, -0.02, -0.04);
-    headGroup.add(rightEar);
+    const leftEar = new THREE.Mesh(earGeo, bustMaterial);
+    leftEar.position.set(0.79, 0.04, -0.04);
+    const rightEar = new THREE.Mesh(earGeo, bustMaterial);
+    rightEar.position.set(-0.79, 0.04, -0.04);
+    headGroup.add(leftEar, rightEar);
 
-    // Cou / nuque
-    const neckGeo = new THREE.CylinderGeometry(0.38, 0.46, 0.72, 24);
-    geometries.push(neckGeo);
-    const neck = new THREE.Mesh(neckGeo, skinMat);
-    neck.position.set(0, -0.84, -0.14);
-    headGroup.add(neck);
+    // Anneaux orbitaux fins (profondeur spatiale)
+    const ringGeo1 = new THREE.TorusGeometry(1.48, 0.0055, 8, 96);
+    const ringGeo2 = new THREE.TorusGeometry(1.66, 0.004, 8, 96);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xa79bff,
+      transparent: true,
+      opacity: 0.22,
+    });
+    geometries.push(ringGeo1, ringGeo2);
+    materials.push(ringMat);
 
-    // Hotspots interactifs de douleur
-    const zoneMeshes: Array<{
-      def: PainZoneDef;
-      core: THREE.Mesh;
-      halo: THREE.Mesh;
-      coreMat: THREE.MeshStandardMaterial;
-      haloMat: THREE.MeshBasicMaterial;
-    }> = [];
+    const ring1 = new THREE.Mesh(ringGeo1, ringMat);
+    ring1.rotation.set(1.22, 0.25, 0);
+    const ring2 = new THREE.Mesh(ringGeo2, ringMat);
+    ring2.rotation.set(1.85, -0.45, 0.2);
+    scene.add(ring1, ring2);
 
-    for (const def of PAIN_ZONES) {
-      const coreGeo = new THREE.SphereGeometry(def.radius, 20, 16);
-      const haloGeo = new THREE.SphereGeometry(def.radius * 1.45, 20, 16);
-      const coreMat = new THREE.MeshStandardMaterial({
-        color: 0xa79bff,
-        emissive: 0x7b6cf6,
-        emissiveIntensity: 0.2,
-        transparent: true,
-        opacity: 0.32,
-        roughness: 0.3,
-      });
-      const haloMat = new THREE.MeshBasicMaterial({
-        color: 0xbcb2ff,
-        transparent: true,
-        opacity: 0.08,
-        depthWrite: false,
-      });
-      geometries.push(coreGeo, haloGeo);
-      materials.push(coreMat, haloMat);
-
-      const core = new THREE.Mesh(coreGeo, coreMat);
-      core.position.set(...def.position);
-      core.userData = { zoneDef: def };
-      headGroup.add(core);
-
-      const halo = new THREE.Mesh(haloGeo, haloMat);
-      halo.position.set(...def.position);
-      headGroup.add(halo);
-
-      zoneMeshes.push({ def, core, halo, coreMat, haloMat });
+    // Particules neurales douces
+    const particleCount = 64;
+    const pPositions = new Float32Array(particleCount * 3);
+    const pScales = new Float32Array(particleCount);
+    for (let i = 0; i < particleCount; i += 1) {
+      const theta = (i / particleCount) * Math.PI * 2 + (i % 7) * 0.4;
+      const phi = Math.acos(2 * ((i * 0.6180339) % 1) - 1);
+      const radius = 1.45 + ((i * 0.37) % 0.85);
+      pPositions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+      pPositions[i * 3 + 1] = radius * Math.cos(phi) * 0.9;
+      pPositions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
+      pScales[i] = 0.7 + ((i * 0.29) % 1.1);
     }
+    const particleGeo = new THREE.BufferGeometry();
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+    particleGeo.setAttribute('aScale', new THREE.BufferAttribute(pScales, 1));
+    const particleUniforms = { uTime: { value: 0 } };
+    const particleMat = new THREE.ShaderMaterial({
+      vertexShader: PARTICLES_VERTEX_SHADER,
+      fragmentShader: PARTICLES_FRAGMENT_SHADER,
+      uniforms: particleUniforms,
+      transparent: true,
+      depthWrite: false,
+    });
+    geometries.push(particleGeo);
+    materials.push(particleMat);
+    const particles = new THREE.Points(particleGeo, particleMat);
+    scene.add(particles);
 
-    // Interaction pointeur : glisser = rotation, clic court = sélection de zone
+    // Repères cliquables discrets (hitboxes + points lumineux fins)
+    const hitMeshes: THREE.Mesh[] = [];
+    const pinMats: THREE.MeshBasicMaterial[] = [];
+
+    PAIN_ZONES.forEach((def, index) => {
+      const hitGeo = new THREE.SphereGeometry(def.hitRadius, 14, 12);
+      const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+      const pinGeo = new THREE.SphereGeometry(0.032, 12, 10);
+      const pinMat = new THREE.MeshBasicMaterial({
+        color: 0xd0c9ff,
+        transparent: true,
+        opacity: 0.45,
+      });
+      geometries.push(hitGeo, pinGeo);
+      materials.push(hitMat, pinMat);
+
+      const hit = new THREE.Mesh(hitGeo, hitMat);
+      hit.position.set(...def.position);
+      hit.userData = { zoneDef: def, zoneIndex: index };
+      headGroup.add(hit);
+      hitMeshes.push(hit);
+
+      const pin = new THREE.Mesh(pinGeo, pinMat);
+      pin.position.set(...def.position);
+      headGroup.add(pin);
+      pinMats.push(pinMat);
+    });
+
+    const occluders: THREE.Object3D[] = [headMesh, neckMesh];
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
     let dragging = false;
@@ -286,21 +471,18 @@ export function HeadPainMap3D({
     let lastX = 0;
     let lastY = 0;
 
-    const occluders: THREE.Object3D[] = [cranium, jaw, neck];
-
-    function pickZone(clientX: number, clientY: number): PainZoneDef | null {
+    function pickZone(clientX: number, clientY: number): { def: PainZoneDef; index: number } | null {
       const rect = renderer.domElement.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return null;
       pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointerNdc, camera);
-      const hits = raycaster.intersectObjects(
-        [...zoneMeshes.map((z) => z.core), ...occluders],
-        false,
-      );
+      const hits = raycaster.intersectObjects([...hitMeshes, ...occluders], false);
       const first = hits[0];
       if (!first) return null;
-      return (first.object.userData as { zoneDef?: PainZoneDef }).zoneDef ?? null;
+      const data = first.object.userData as { zoneDef?: PainZoneDef; zoneIndex?: number };
+      if (!data.zoneDef || data.zoneIndex === undefined) return null;
+      return { def: data.zoneDef, index: data.zoneIndex };
     }
 
     function onPointerDown(e: PointerEvent) {
@@ -308,6 +490,7 @@ export function HeadPainMap3D({
       movedDistance = 0;
       lastX = e.clientX;
       lastY = e.clientY;
+      velocityRef.current = { yaw: 0, pitch: 0 };
       renderer.domElement.setPointerCapture(e.pointerId);
     }
 
@@ -318,14 +501,18 @@ export function HeadPainMap3D({
         movedDistance += Math.hypot(dx, dy);
         lastX = e.clientX;
         lastY = e.clientY;
-        targetRotRef.current.yaw += dx * 0.011;
+        const dyaw = dx * 0.011;
+        const dpitch = dy * 0.008;
+        targetRotRef.current.yaw += dyaw;
         targetRotRef.current.pitch = Math.max(
           -0.55,
-          Math.min(0.65, targetRotRef.current.pitch + dy * 0.008),
+          Math.min(0.6, targetRotRef.current.pitch + dpitch),
         );
+        velocityRef.current = { yaw: dyaw * 0.45, pitch: dpitch * 0.35 };
       } else {
         const hit = pickZone(e.clientX, e.clientY);
-        setHoveredLabel(hit ? hit.label : '');
+        hoveredIndexRef.current = hit ? hit.index : -1;
+        setHoveredLabel(hit ? hit.def.label : '');
         renderer.domElement.style.cursor = hit ? 'pointer' : 'grab';
       }
     }
@@ -339,7 +526,7 @@ export function HeadPainMap3D({
       if (movedDistance < 8) {
         const hit = pickZone(e.clientX, e.clientY);
         if (hit) {
-          onSelectZoneRef.current(hit.location, hit.sideHint);
+          onSelectZoneRef.current(hit.def.location, hit.def.sideHint);
         }
       }
     }
@@ -351,11 +538,20 @@ export function HeadPainMap3D({
     renderer.domElement.addEventListener('pointerup', onPointerUp);
     renderer.domElement.addEventListener('pointercancel', onPointerUp);
 
+    let isVisible = true;
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.05 },
+    );
+    io.observe(container);
+
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;
       const w = Math.max(entry.contentRect.width, 260);
-      const h = Math.max(entry.contentRect.height, 240);
+      const h = Math.max(entry.contentRect.height, 260);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
@@ -366,8 +562,21 @@ export function HeadPainMap3D({
     const startTime = performance.now();
 
     function renderFrame() {
+      rafId = window.requestAnimationFrame(renderFrame);
+      if (!isVisible || document.visibilityState === 'hidden') {
+        return;
+      }
+
       const elapsed = (performance.now() - startTime) / 1000;
-      const lerpFactor = prefersReduced ? 1 : 0.14;
+
+      // Inertie douce après relâchement du glisser
+      if (!dragging && !prefersReduced) {
+        targetRotRef.current.yaw += velocityRef.current.yaw;
+        velocityRef.current.yaw *= 0.9;
+        velocityRef.current.pitch *= 0.88;
+      }
+
+      const lerpFactor = prefersReduced ? 1 : 0.13;
       currentRotRef.current.yaw += (targetRotRef.current.yaw - currentRotRef.current.yaw) * lerpFactor;
       currentRotRef.current.pitch +=
         (targetRotRef.current.pitch - currentRotRef.current.pitch) * lerpFactor;
@@ -375,34 +584,36 @@ export function HeadPainMap3D({
       headGroup.rotation.y = currentRotRef.current.yaw;
       headGroup.rotation.x = currentRotRef.current.pitch;
 
-      const intensityScale = 0.85 + (intensityRef.current / 10) * 0.45;
-      const pulse = prefersReduced ? 1 : 1 + Math.sin(elapsed * 2.1) * 0.08;
+      if (!prefersReduced) {
+        const speed = 0.08 + (intensityRef.current / 10) * 0.08;
+        ring1.rotation.z = elapsed * speed;
+        ring2.rotation.z = -elapsed * speed * 0.7;
+        particles.rotation.y = elapsed * 0.04;
+      }
 
-      for (const item of zoneMeshes) {
-        const active = isZoneActive(item.def, locationsRef.current, painSideRef.current);
-        if (active) {
-          item.coreMat.opacity = 0.88;
-          item.coreMat.emissiveIntensity = 0.95;
-          item.haloMat.opacity = 0.28;
-          item.core.scale.setScalar(1.06 * pulse);
-          item.halo.scale.setScalar(intensityScale * pulse);
-        } else {
-          item.coreMat.opacity = 0.24;
-          item.coreMat.emissiveIntensity = 0.18;
-          item.haloMat.opacity = 0.04;
-          item.core.scale.setScalar(0.92);
-          item.halo.scale.setScalar(0.95);
+      bustUniforms.uTime.value = prefersReduced ? 0 : elapsed;
+      bustUniforms.uIntensity.value = intensityRef.current;
+      bustUniforms.uHoverIndex.value = hoveredIndexRef.current;
+      particleUniforms.uTime.value = prefersReduced ? 0 : elapsed;
+
+      for (let i = 0; i < PAIN_ZONES.length; i += 1) {
+        const def = PAIN_ZONES[i];
+        const active = def ? isZoneActive(def, locationsRef.current, painSideRef.current) : false;
+        zoneActiveArr[i] = active ? 1 : 0;
+        const pinMat = pinMats[i];
+        if (pinMat) {
+          pinMat.opacity = active ? 0.95 : hoveredIndexRef.current === i ? 0.85 : 0.32;
         }
       }
 
       renderer.render(scene, camera);
-      rafId = window.requestAnimationFrame(renderFrame);
     }
 
     rafId = window.requestAnimationFrame(renderFrame);
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      io.disconnect();
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
@@ -428,18 +639,18 @@ export function HeadPainMap3D({
   }
 
   return (
-    <div className="space-y-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-base)]/80 p-3.5">
+    <div className="space-y-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-base)]/85 p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-sm font-semibold text-[var(--text-primary)]">
-            Pointer la douleur en 3D
+            Sculpture 3D interactive de la douleur
           </p>
           <p className="text-xs text-[var(--text-secondary)]">
-            Touchez une zone sur la tête ou faites glisser pour tourner.
+            Touchez une zone directement sur le buste ou faites glisser pour tourner à 360°.
           </p>
         </div>
         {hoveredLabel && (
-          <span className="rounded-lg border border-[var(--accent)]/50 bg-[var(--accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--accent)]">
+          <span className="rounded-lg border border-[var(--border-strong)] bg-[var(--accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--accent)]">
             {hoveredLabel}
           </span>
         )}
@@ -448,18 +659,19 @@ export function HeadPainMap3D({
       <div
         ref={containerRef}
         aria-label="Modèle 3D interactif de la tête pour sélectionner les zones de douleur"
-        className="relative h-64 w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[radial-gradient(circle_at_50%_40%,rgba(167,155,255,0.12),rgba(18,19,24,0.96)_72%)] sm:h-72"
+        className="relative h-72 w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[radial-gradient(circle_at_50%_42%,rgba(167,155,255,0.16),rgba(18,19,24,0.98)_72%)] sm:h-80"
       />
 
-      <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Angles de vue 3D">
+      <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Angles de vue 3D">
         {VIEW_PRESETS.map((preset) => (
           <button
             key={preset.label}
             type="button"
             onClick={() => {
+              velocityRef.current = { yaw: 0, pitch: 0 };
               targetRotRef.current = { yaw: preset.yaw, pitch: preset.pitch };
             }}
-            className="min-h-12 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]/60"
+            className="min-h-12 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)]"
           >
             {preset.label}
           </button>

@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { settingsRepo } from '../data/repositories';
 import {
   AlertIcon,
   CalendarIcon,
   ChartIcon,
+  CubeIcon,
   HomeIcon,
   JournalIcon,
   PillIcon,
@@ -20,6 +22,26 @@ const navItemBase =
   'flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 text-[11px] font-medium lg:flex-row lg:justify-start lg:gap-3 lg:px-3.5 lg:text-sm';
 
 export function Layout({ children }: LayoutProps) {
+  const location = useLocation();
+  const [reducedVisuals, setReducedVisuals] = useState<boolean>(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void settingsRepo.get().then((s) => {
+      if (!cancelled) setReducedVisuals(s.reducedVisuals);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function handleQuickToggle3D() {
+    const next = !reducedVisuals;
+    setReducedVisuals(next);
+    await settingsRepo.save({ reducedVisuals: next });
+    window.dispatchEvent(new CustomEvent<boolean>('accalmie:reduced-visuals', { detail: next }));
+  }
+
   return (
     <div className="min-h-dvh text-[var(--text-primary)] flex flex-col lg:pl-64">
       <a
@@ -41,13 +63,30 @@ export function Layout({ children }: LayoutProps) {
             />
             <span>Accalmie</span>
           </Link>
-          <Link
-            to="/urgence"
-            className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[var(--emergency)]/60 bg-[var(--emergency-bg)] px-3.5 text-sm font-semibold text-[var(--emergency)] hover:border-[var(--emergency)]"
-          >
-            <AlertIcon width={18} height={18} />
-            <span>Urgence</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={reducedVisuals}
+              onClick={handleQuickToggle3D}
+              className={`inline-flex min-h-12 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold ${
+                reducedVisuals
+                  ? 'border-[var(--border-strong)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+              title="Activer ou couper les effets 3D"
+            >
+              <CubeIcon width={16} height={16} />
+              <span className="hidden sm:inline">{reducedVisuals ? 'Repos visuel' : '3D active'}</span>
+            </button>
+
+            <Link
+              to="/urgence"
+              className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[var(--emergency)]/60 bg-[var(--emergency-bg)] px-3.5 text-sm font-semibold text-[var(--emergency)] hover:border-[var(--emergency)]"
+            >
+              <AlertIcon width={18} height={18} />
+              <span>Urgence</span>
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -183,7 +222,8 @@ export function Layout({ children }: LayoutProps) {
 
       <main
         id="contenu-principal"
-        className="mx-auto w-full max-w-3xl flex-1 px-4 pt-5 pb-32 lg:pb-12"
+        key={location.pathname}
+        className="motion-enter mx-auto w-full max-w-3xl flex-1 px-4 pt-5 pb-32 lg:pb-12"
       >
         {children}
       </main>

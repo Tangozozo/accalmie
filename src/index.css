@@ -3,19 +3,21 @@
 :root {
   color-scheme: dark;
   --bg-base: #121318;
-  --bg-surface: #181a23;
-  --bg-surface-glass: rgba(24, 26, 35, 0.84);
-  --bg-elevated: #222533;
+  --bg-surface: #171923;
+  --bg-surface-glass: rgba(23, 25, 35, 0.78);
+  --bg-elevated: #212433;
   --border-subtle: rgba(167, 155, 255, 0.14);
-  --border-strong: rgba(167, 155, 255, 0.34);
-  --text-primary: #eceef4;
-  --text-secondary: #9ea5b8;
+  --border-strong: rgba(167, 155, 255, 0.36);
+  --text-primary: #eef0f6;
+  --text-secondary: #9aa2b6;
   --accent: #a79bff;
-  --accent-hover: #bcb2ff;
+  --accent-hover: #bdb3ff;
   --accent-soft: rgba(167, 155, 255, 0.14);
+  --accent-glow: rgba(167, 155, 255, 0.28);
   --accent-ink: #121318;
   --emergency: #d96b6b;
   --emergency-bg: #2a181c;
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html {
@@ -27,8 +29,8 @@ html,
 body {
   background-color: var(--bg-base);
   background-image:
-    radial-gradient(60% 40% at 50% 0%, rgba(167, 155, 255, 0.08), transparent 70%),
-    radial-gradient(45% 35% at 100% 100%, rgba(124, 110, 224, 0.05), transparent 70%);
+    radial-gradient(65% 45% at 50% -5%, rgba(167, 155, 255, 0.11), transparent 72%),
+    radial-gradient(45% 40% at 95% 95%, rgba(120, 104, 230, 0.07), transparent 70%);
   background-attachment: fixed;
   color: var(--text-primary);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -48,19 +50,19 @@ button {
   touch-action: manipulation;
   user-select: none;
   transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease,
-    transform 120ms ease,
-    box-shadow 160ms ease;
+    background-color 160ms var(--ease-out-expo),
+    border-color 160ms var(--ease-out-expo),
+    color 160ms var(--ease-out-expo),
+    transform 140ms var(--ease-out-expo),
+    box-shadow 180ms var(--ease-out-expo);
 }
 
 button:active:not(:disabled),
 a:active {
-  transform: scale(0.985);
+  transform: scale(0.975);
 }
 
-/* Évite le zoom automatique iOS Safari sur les champs de formulaire */
+/* Anti-zoom iOS Safari sur les champs de formulaire */
 input,
 select,
 textarea {
@@ -72,12 +74,67 @@ textarea {
 }
 
 .surface-card {
+  position: relative;
   background: var(--bg-surface-glass);
   border: 1px solid var(--border-subtle);
   box-shadow:
-    0 12px 32px -18px rgba(0, 0, 0, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(14px);
+    0 18px 42px -24px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(16px);
+}
+
+/* Spotlight spéculaire au curseur (desktop pointer fine uniquement, zéro re-render React) */
+.spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(167, 155, 255, 0.12),
+    transparent 70%
+  );
+  transition: opacity 180ms var(--ease-out-expo);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .spotlight-card:hover::before {
+    opacity: 1;
+  }
+
+  .spotlight-card:hover {
+    border-color: var(--border-strong);
+  }
+}
+
+/* Chorégraphie GPU-composite uniquement (transform + opacity, jamais scale(0), <= 200ms) */
+@keyframes ac-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.motion-enter {
+  animation: ac-enter 190ms var(--ease-out-expo) both;
+}
+
+.motion-delay-1 {
+  animation-delay: 45ms;
+}
+
+.motion-delay-2 {
+  animation-delay: 80ms;
+}
+
+.motion-delay-3 {
+  animation-delay: 110ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -86,6 +143,7 @@ textarea {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
