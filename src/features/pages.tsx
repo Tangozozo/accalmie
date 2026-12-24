@@ -53,7 +53,7 @@ export function HomePage() {
           {hasDraft ? 'Reprendre le brouillon de crise' : 'J’ai mal — noter en 15 secondes'}
         </Link>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           <Link
             to="/journal"
             className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]/60"
@@ -64,7 +64,13 @@ export function HomePage() {
             to="/medicaments"
             className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]/60"
           >
-            Médicaments & prises
+            Médicaments
+          </Link>
+          <Link
+            to="/rapport"
+            className="col-span-2 inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]/60 sm:col-span-1"
+          >
+            Rapport médecin
           </Link>
         </div>
       </section>

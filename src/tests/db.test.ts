@@ -190,6 +190,30 @@ describe('data/db & repositories', () => {
     expect(bundle.counts.dailyLogs).toBe(1);
   });
 
+  it('importe une sauvegarde JSON en mode merge puis replace dans une transaction Dexie', async () => {
+    const sourceDb = new AccalmieDB(uniqueDbName('accalmie-import-src'));
+    const targetDb = new AccalmieDB(uniqueDbName('accalmie-import-dst'));
+    openedDbs.push(sourceDb, targetDb);
+    const source = createRepositories(sourceDb);
+    const target = createRepositories(targetDb);
+
+    const a1 = createExpressAttack({ intensity: 5, startAt: '2026-12-20T08:00:00.000Z' });
+    const a2 = createExpressAttack({ intensity: 9, startAt: '2026-12-24T08:00:00.000Z' });
+
+    await source.attackRepo.save(a1);
+    await target.attackRepo.save(a2);
+
+    const bundle = await source.exportAllData('2026-12-24T10:00:00.000Z');
+
+    await target.importAllData(bundle, 'merge');
+    expect((await target.attackRepo.list()).length).toBe(2);
+
+    await target.importAllData(bundle, 'replace');
+    const afterReplace = await target.attackRepo.list();
+    expect(afterReplace).toHaveLength(1);
+    expect(afterReplace[0]?.id).toBe(a1.id);
+  });
+
   it('gère navigator.storage.persist() de manière résiliente', async () => {
     const originalStorage = navigator.storage;
 

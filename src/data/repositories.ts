@@ -5,6 +5,7 @@ import {
   CURRENT_SCHEMA_VERSION,
   DailyLogSchema,
   DraftSchema,
+  ExportBundleSchema,
   IntakeSchema,
   MedicationSchema,
   SettingsSchema,
@@ -218,6 +219,68 @@ export function createRepositories(database: AccalmieDB = db) {
     );
   }
 
+  async function importAllData(
+    bundle: ExportBundle,
+    mode: 'merge' | 'replace',
+  ): Promise<ExportBundle['counts']> {
+    const valid = ExportBundleSchema.parse(bundle);
+
+    await database.transaction(
+      'rw',
+      [
+        database.attacks,
+        database.intakes,
+        database.medications,
+        database.dailyLogs,
+        database.settings,
+      ],
+      async () => {
+        if (mode === 'replace') {
+          await Promise.all([
+            database.attacks.clear(),
+            database.intakes.clear(),
+            database.medications.clear(),
+            database.dailyLogs.clear(),
+          ]);
+        }
+
+        if (valid.data.attacks.length > 0) {
+          await database.attacks.bulkPut(valid.data.attacks);
+        }
+        if (valid.data.medications.length > 0) {
+          await database.medications.bulkPut(valid.data.medications);
+        }
+        if (valid.data.intakes.length > 0) {
+          await database.intakes.bulkPut(valid.data.intakes);
+        }
+        if (valid.data.dailyLogs.length > 0) {
+          if (mode === 'merge') {
+            for (const log of valid.data.dailyLogs) {
+              const existingByDate = await database.dailyLogs
+                .where('date')
+                .equals(log.date)
+                .first();
+              if (existingByDate && existingByDate.id !== log.id) {
+                await database.dailyLogs.delete(existingByDate.id);
+              }
+              await database.dailyLogs.put(log);
+            }
+          } else {
+            await database.dailyLogs.bulkPut(valid.data.dailyLogs);
+          }
+        }
+        if (valid.data.settings) {
+          await database.settings.put({
+            ...valid.data.settings,
+            schemaVersion: CURRENT_SCHEMA_VERSION,
+          });
+        }
+      },
+    );
+
+    return valid.counts;
+  }
+
   return {
     attackRepo,
     medicationRepo,
@@ -226,6 +289,7 @@ export function createRepositories(database: AccalmieDB = db) {
     draftRepo,
     settingsRepo,
     exportAllData,
+    importAllData,
   };
 }
 
@@ -238,3 +302,4 @@ export const dailyLogRepo = defaultRepos.dailyLogRepo;
 export const draftRepo = defaultRepos.draftRepo;
 export const settingsRepo = defaultRepos.settingsRepo;
 export const exportAllData = defaultRepos.exportAllData;
+export const importAllData = defaultRepos.importAllData;

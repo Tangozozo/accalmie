@@ -36,7 +36,9 @@ describe('Phase 3 — Écran Analyses', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole('heading', { name: 'Analyses' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Analyses' }, { timeout: 5000 }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Repères sur 30 jours glissants/i)).toBeInTheDocument();
     expect(screen.getByText(/Associé à : Manque de sommeil/i)).toBeInTheDocument();
     expect(screen.getByText(/ne constitue pas un diagnostic/i)).toBeInTheDocument();

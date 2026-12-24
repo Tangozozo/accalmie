@@ -45,3 +45,25 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+@media print {
+  header,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+
+  html,
+  body,
+  .print-sheet {
+    background: #ffffff !important;
+    color: #111827 !important;
+    border-color: #d1d5db !important;
+  }
+
+  .print-sheet * {
+    background: transparent !important;
+    color: #111827 !important;
+    border-color: #d1d5db !important;
+  }
+}

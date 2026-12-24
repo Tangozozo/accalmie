@@ -1,3 +1,4 @@
+import { EncryptedBackupSchema, type EncryptedBackup } from './crypto';
 import {
   CURRENT_SCHEMA_VERSION,
   ExportBundleSchema,
@@ -39,11 +40,38 @@ export function buildExportBundle(input: ExportDataInput, now?: string): ExportB
   });
 }
 
-export function serializeExportBundle(bundle: ExportBundle): string {
+export function serializeExportBundle(bundle: ExportBundle | EncryptedBackup): string {
   return JSON.stringify(bundle, null, 2);
 }
 
-export function buildExportFilename(exportedAt: string): string {
+export function buildExportFilename(exportedAt: string, encrypted = false): string {
   const datePart = exportedAt.slice(0, 10);
-  return `accalmie-export-${datePart}.json`;
+  return encrypted
+    ? `accalmie-sauvegarde-chiffree-${datePart}.json`
+    : `accalmie-export-${datePart}.json`;
+}
+
+export type ParsedImportFile =
+  | { kind: 'plain'; bundle: ExportBundle }
+  | { kind: 'encrypted'; encrypted: EncryptedBackup };
+
+export function parseImportJsonText(jsonText: string): ParsedImportFile {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(jsonText);
+  } catch {
+    throw new Error('Le fichier sélectionné n’est pas un JSON valide.');
+  }
+
+  const encryptedResult = EncryptedBackupSchema.safeParse(raw);
+  if (encryptedResult.success) {
+    return { kind: 'encrypted', encrypted: encryptedResult.data };
+  }
+
+  const plainResult = ExportBundleSchema.safeParse(raw);
+  if (plainResult.success) {
+    return { kind: 'plain', bundle: plainResult.data };
+  }
+
+  throw new Error('Format de sauvegarde Accalmie non reconnu ou incomplet.');
 }
