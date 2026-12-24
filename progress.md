@@ -1,22 +1,22 @@
 # État du projet — Accalmie
 
 ## Phase actuelle
-- **Phase 4 + Refonte UI/3D** : terminée (`npm run verify` vert, 47/47 tests).
+- **Phase 5 (E2E Playwright, WCAG 2.2 AA & GitHub Pages)** : terminée (`npm run verify` vert 47/47 + `npm run test:e2e` vert 4/4).
 
 ## Fait
-- **Phases 0–4** : socle Vite/React 19/TS/Tailwind v4/Zod/Dexie v2, saisie express < 15 s, fiche tri-état + brouillon IndexedDB, médicaments/prises + Undo, journal quotidien, calendrier mensuel filtrable, analyses aux bornes (`9/10`, `14/15`, `29/30 j`) + Recharts, rapport médecin PDF/print, import JSON + sauvegarde chiffrée AES-GCM-256, PWA `NetworkFirst`.
-- **Refonte frontend & 3D interactive (`src/ui/HeadPainMap3D.tsx`, `src/ui/CalmOrb3D.tsx`, `src/app/Layout.tsx`)** :
-  - **Tête 3D interactive** (Three.js lazy-loaded) sur la fiche crise : cliquer directement la zone douloureuse (Front, Tempe G/D, Œil G/D, Arrière, Nuque, Diffus) met à jour `locations` et `painSide`, rotation tactile/souris + 4 angles rapides.
-  - **Orbe d’Accalmie 3D** (shader GLSL basse luminosité) sur l’Accueil + synthèse 30 j (`tabular-nums`).
-  - **Sidebar desktop (`260 px`) + dock mobile-native** (`safe-area-inset-bottom`, icônes SVG inline, anti-zoom iOS `16 px`, `touch-action: manipulation`), **Mode repos visuel (sans 3D)** persisté dans IndexedDB.
+- **Phases 0–4** : socle Vite/React 19/TS/Tailwind v4/Zod/Dexie v2 (migration v1 → v2), saisie express < 15 s, fiche tri-état + brouillon IndexedDB, médicaments/prises + Undo, journal quotidien, calendrier mensuel, analyses aux bornes (`9/10`, `14/15`, `29/30 j`) + Recharts, rapport médecin PDF/print, import JSON + sauvegarde chiffrée AES-GCM-256, PWA `NetworkFirst`, urgence 15/112.
+- **Refonte Motion & 3D** : buste anatomique 3D GLSL avec heatmap douleur cliquable, sanctuaire Aurora + respiration 4/6, polish Emil Kowalski (courbes calibrées, pilule glissante `TriStateField`, tracking 1:1 3D), audit mobile P0/P1/P2 corrigé.
+- **Phase 5 (`e2e/accalmie.spec.ts`, `.github/workflows/deploy.yml`, `README.md`)** :
+  - Suite Playwright E2E sur build de production (`vite preview`) : persistance après reload, zéro fuite réseau/`localStorage`, **mode hors ligne**, mobile `390×844` (0 débordement, cibles ≥ 48 px), **audit WCAG 2.2 AA (`axe-core`) : 0 violation critical/serious sur les 7 écrans**.
+  - Job E2E ajouté à `ci.yml`, workflow `deploy.yml` GitHub Pages (`VITE_BASE_PATH=/accalmie/`, SHAs épinglés), `SafeBoundary` autour des chunks 3D lazy hors ligne.
 
 ## Décisions actées
-- Dépendance 3D : `three` (chargée uniquement en `React.lazy`, zéro CDN, fallback gracieux sans WebGL et sous `prefers-reduced-motion`).
-- Skills installés globalement : `blader/humanizer`, `shadcn/ui` (en plus de `impeccable`, `interface-design`, `mobile-native`, `ponytail`).
+- Dépendances Phase 5 : `@playwright/test` et `@axe-core/playwright` (dev uniquement).
+- Déploiement GitHub Pages sur `https://tangozozo.github.io/accalmie/` avec `HashRouter` et PWA `NetworkFirst`.
 
 ## Pièges verrouillés en tests
-- Fallback WebGL gracieux et persistance du Mode repos visuel (`reducedVisuals`) dans IndexedDB.
-- Tous les invariants préservés (tri-état `'unassessed'`, `localStorage.length === 0`, rouge réservé urgence).
+- Contraste hors-mois du calendrier (remplacé `opacity-45` par `text-[var(--text-secondary)]`) et `role="group"` validés par `axe-core` WCAG 2.2 AA.
+- `SafeBoundary` protège la saisie crise contre toute indisponibilité d’un chunk 3D lazy avant activation du Service Worker.
 
-## Prochaine phase
-- **Phase 5 — Qualité E2E, accessibilité WCAG 2.2 AA & déploiement GitHub Pages** : tests E2E Playwright (hors ligne, mobile, clavier, contraste), workflow GitHub Pages.
+## Prochaine étape
+- Activer **GitHub Pages (Source : GitHub Actions)** dans les réglages du dépôt `Tangozozo/accalmie` si ce n’est pas déjà fait, puis vérifier l’URL publique.

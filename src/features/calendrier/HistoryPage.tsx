@@ -152,7 +152,7 @@ export function HistoryPage() {
           ))}
         </div>
 
-        <div className="grid grid-cols-7 gap-1" role="grid" aria-label="Calendrier mensuel">
+        <div className="grid grid-cols-7 gap-1" role="group" aria-label="Calendrier mensuel">
           {gridCells.map((cell) => {
             const summary = daySummaries[cell.dateKey];
             const isSelected = selectedDateKey === cell.dateKey;
@@ -173,7 +173,7 @@ export function HistoryPage() {
                     : hasAttack
                       ? 'border-[var(--accent)]/60 bg-[var(--bg-elevated)] text-[var(--text-primary)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-primary)]'
-                } ${cell.inCurrentMonth ? '' : 'opacity-45'}`}
+                } ${cell.inCurrentMonth ? '' : 'text-[var(--text-secondary)]'}`}
               >
                 <span>{cell.dayOfMonth}</span>
                 <span className="text-[10px] leading-tight">

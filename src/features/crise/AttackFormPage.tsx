@@ -35,6 +35,7 @@ import {
   type TriState,
 } from '../../domain/types';
 import { IntensityPicker } from '../../ui/IntensityPicker';
+import { SafeBoundary } from '../../ui/SafeBoundary';
 import { TriStateField } from '../../ui/TriStateField';
 
 const HeadPainMap3D = lazy(() =>
@@ -324,21 +325,30 @@ export function AttackFormPage() {
             onChange={(intensity) => updatePayload((prev) => ({ ...prev, intensity }))}
           />
 
-          <Suspense
+          <SafeBoundary
             fallback={
               <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-base)]/80 p-4 text-xs text-[var(--text-secondary)]">
-                Chargement de la carte 3D…
+                Aperçu 3D indisponible hors ligne avant mise en cache — utilisez les boutons de
+                localisation dans les détails.
               </div>
             }
           >
-            <HeadPainMap3D
-              locations={payload.locations}
-              painSide={payload.painSide}
-              intensity={payload.intensity}
-              disabled={reducedVisuals}
-              onSelectZone={handleSelect3DZone}
-            />
-          </Suspense>
+            <Suspense
+              fallback={
+                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-base)]/80 p-4 text-xs text-[var(--text-secondary)]">
+                  Chargement de la carte 3D…
+                </div>
+              }
+            >
+              <HeadPainMap3D
+                locations={payload.locations}
+                painSide={payload.painSide}
+                intensity={payload.intensity}
+                disabled={reducedVisuals}
+                onSelectZone={handleSelect3DZone}
+              />
+            </Suspense>
+          </SafeBoundary>
 
           {payload.locations.length > 0 && (
             <p className="text-xs text-[var(--accent)]">
