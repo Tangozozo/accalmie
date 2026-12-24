@@ -1,0 +1,19 @@
+# Dépendances & builds
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Logs & OS
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Variables locales
+.env
+.env.*.local
+
+# Éditeurs
+.vscode/*
+!.vscode/extensions.json
+.idea/
